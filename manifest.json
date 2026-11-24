@@ -1,6 +1,6 @@
 {
-  "name": "Woody Devices Lab",
-  "short_name": "Woody Lab",
+  "name": "woodyX",
+  "short_name": "woodyX",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#fbf9f9",
