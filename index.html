@@ -55,6 +55,97 @@
       transition: none !important;
       pointer-events: none !important;
     }
+
+    #timelineDaysContainer {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 88px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      touch-action: manipulation;
+      scroll-snap-type: x mandatory;
+    }
+
+    #calendarEventsTrack {
+      overscroll-behavior-x: contain;
+      touch-action: manipulation;
+    }
+
+    .timeline-day-spacer {
+      flex: 0 0 auto;
+      width: calc(50% - 38px);
+      height: 4px;
+      pointer-events: none;
+      box-sizing: border-box;
+    }
+
+    .timeline-day-btn {
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+      padding: 3px;
+      border-width: 1px;
+      border-style: solid;
+      border-radius: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    .timeline-day-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .cal-vertical-grid {
+      display: grid;
+      row-gap: 6px;
+      column-gap: 4px;
+      grid-auto-rows: 26px 48px;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .cal-day-badge {
+      width: 72px;
+      height: 80px;
+      min-width: 0;
+      justify-self: start;
+      scroll-snap-align: center;
+      box-sizing: border-box;
+    }
+
+    .cal-day-inner {
+      width: 64px;
+      height: 58px;
+      box-sizing: border-box;
+    }
+
+    .cal-strip-pill {
+      min-width: 0;
+      z-index: 10;
+      box-sizing: border-box;
+    }
+
+    main.cal-scroll-active {
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
+    }
+
+    #inputDetailEvent {
+      color: transparent;
+    }
+
+    #inputDetailEvent option {
+      color: #1b1c1c;
+      background-color: #ffffff;
+    }
   </style>
 </head>
 
@@ -72,13 +163,13 @@
           <!-- Left Wing: Grid Housing -->
           <div class="bg-[#efeded] h-9 pl-1 pr-0.5 rounded-l-2xl flex items-center">
             <button type="button" id="tabGrid" onclick="switchView('grid')"
-              class="px-3.5 h-7 rounded-xl text-xs font-bold bg-white text-[#b80000] shadow-sm transition-all cursor-pointer flex items-center justify-center">Grid</button>
+              class="px-3.5 h-7 rounded-xl text-xs font-semibold text-[#5d403b] hover:text-[#1b1c1c] transition-all cursor-pointer flex items-center justify-center">Grid</button>
           </div>
 
           <!-- Center Tower: Month Housing (Double Height) -->
           <div class="bg-[#efeded] h-14 p-1 rounded-2xl flex items-center justify-center shadow-xs z-10 -mx-0.5">
             <button type="button" id="tabMonth" onclick="handleMonthBadgeClick()"
-              class="w-[92px] h-12 rounded-xl font-bold text-[#5d403b] hover:text-[#1b1c1c] transition-all cursor-pointer flex flex-col items-center justify-center whitespace-nowrap">NOV</button>
+              class="w-[92px] h-12 rounded-xl font-bold bg-white text-[#b80000] shadow-sm transition-all cursor-pointer flex flex-col items-center justify-center whitespace-nowrap">NOV</button>
           </div>
 
           <!-- Right Wing: List Housing -->
@@ -141,7 +232,7 @@
   <main class="flex-1 w-full pt-[110px] px-3 overflow-y-auto overscroll-contain">
 
     <!-- VIEW 1A: GRID VIEW -->
-    <section id="viewGrid" class="block pb-[calc(106px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
+    <section id="viewGrid" class="hidden pb-[calc(210px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
       <div class="flex flex-col w-full">
         <!-- 5 Columns Device Rack Grid (matches Calendar Screen dimensions) -->
         <div class="grid grid-cols-5 gap-2.5 w-full" id="gridContainer"></div>
@@ -172,12 +263,9 @@
       </div>
     </section>
 
-    <!-- VIEW 1C: CALENDAR VIEW (5-COLUMN CONTINUOUS ROLLING GRID) -->
-    <section id="viewCalendar" class="hidden pb-[calc(106px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
-      <div class="flex flex-col w-full">
-        <!-- 5 Columns Continuous Rolling Grid -->
-        <div class="grid grid-cols-5 gap-2.5 w-full" id="calendarRollingGrid"></div>
-      </div>
+    <!-- VIEW 1C: CALENDAR VIEW (VERTICAL DATE STRIP + PARALLEL EVENT LANES) -->
+    <section id="viewCalendar" class="block pb-[calc(106px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
+      <div class="cal-vertical-grid" id="calendarRollingGrid"></div>
     </section>
 
     <!-- VIEW 2: DEVICE DETAIL -->
@@ -203,14 +291,17 @@
             <label for="inputDetailEvent" class="text-xs font-semibold text-[#5d403b]">Event</label>
             <div class="relative w-full">
               <select id="inputDetailEvent"
-                class="w-full h-11 bg-[#f5f3f3] text-sm text-[#1b1c1c] font-medium pl-3 pr-9 rounded-lg appearance-none focus:outline-none focus:ring-1 focus:ring-[#916f69] cursor-pointer">
+                class="w-full h-11 bg-[#f5f3f3] text-sm font-medium pl-3 pr-9 rounded-lg appearance-none focus:outline-none focus:ring-1 focus:ring-[#916f69] cursor-pointer">
                 <option value="">Select event...</option>
               </select>
+              <span id="detailEventDisplayText" aria-hidden="true"
+                class="pointer-events-none absolute inset-y-0 left-3 right-9 flex items-center text-sm font-medium truncate text-[#5d403b]/50 select-none">Select event...</span>
               <svg class="w-5 h-5 text-[#916f69] fill-current pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
                 viewBox="0 0 24 24">
                 <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
               </svg>
             </div>
+            <p id="detailEventCapacityError" class="hidden text-[11px] font-semibold text-[#b80000] leading-snug mt-0.5"></p>
           </div>
 
           <div class="flex flex-col gap-1">
@@ -267,21 +358,36 @@
 
   </main>
 
-  <!-- ==================== TIMELINE FOOTER (FIXED BOTTOM HORIZONTAL DATE CAROUSEL) ==================== -->
-  <footer id="timelineFooter"
+  <!-- ==================== SHARED FIXED BOTTOM FOOTER (EVENTS + DAYS) ==================== -->
+  <footer id="appBottomFooter"
     class="fixed bottom-0 inset-x-0 z-40 bg-[#fbf9f9] border-t border-[#e9e8e7] px-3 pt-1 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-lg select-none">
-    <div id="timelineFooterInner" class="max-w-md mx-auto">
-      <!-- Scrollable center-snapped day badges matching Calendar event badge frame -->
-      <div id="timelineDaysContainer"
-        class="relative h-[88px] flex items-center gap-0.5 overflow-x-auto no-scrollbar snap-x snap-mandatory"></div>
-    </div>
-  </footer>
+    <div class="max-w-md mx-auto flex flex-col gap-1.5">
+      <!-- Top Row (Grid) / Single Row (Calendar): Horizontal Event Carousel -->
+      <div id="calendarFooter" class="relative">
+        <div id="calendarEventsTrack" role="region" aria-label="Events timeline"
+          class="relative h-[88px] flex items-center gap-2.5 overflow-x-auto no-scrollbar px-0.5"></div>
+        <div id="calendarEventsHintLeft" aria-hidden="true"
+          class="pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-y-0 left-0 z-20 flex items-center pl-0.5 pr-3 bg-gradient-to-r from-[#fbf9f9] via-[#fbf9f9]/85 to-transparent">
+          <span class="w-6 h-7 rounded-full bg-white/95 border border-[#cfcdcc] shadow-sm flex items-center justify-center text-[#5d403b]">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" /></svg>
+          </span>
+        </div>
+        <div id="calendarEventsHintRight" aria-hidden="true"
+          class="pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-y-0 right-0 z-20 flex items-center pr-0.5 pl-3 bg-gradient-to-l from-[#fbf9f9] via-[#fbf9f9]/85 to-transparent">
+          <span class="w-6 h-7 rounded-full bg-white/95 border border-[#cfcdcc] shadow-sm flex items-center justify-center text-[#5d403b]">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z" /></svg>
+          </span>
+        </div>
+      </div>
 
-  <!-- ==================== CALENDAR EVENT FOOTER (FIXED BOTTOM) ==================== -->
-  <footer id="calendarFooter"
-    class="fixed bottom-0 inset-x-0 z-40 bg-[#fbf9f9] border-t border-[#e9e8e7] px-3 pt-1 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-lg select-none hidden">
-    <div class="max-w-md mx-auto">
-      <div id="calendarEventsTrack" class="relative h-[88px] flex items-center gap-2.5 overflow-x-auto no-scrollbar px-0.5"></div>
+      <!-- Bottom Row (Grid & List): Horizontal Day Carousel -->
+      <div id="timelineFooter" class="hidden">
+        <div id="timelineFooterInner">
+          <!-- Scrollable center-snapped day badges matching Calendar event badge frame -->
+          <div id="timelineDaysContainer" tabindex="0" role="region" aria-label="Date timeline"
+            class="relative h-[88px] flex items-center gap-0.5 overflow-x-auto no-scrollbar snap-x snap-mandatory focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000] rounded-xl"></div>
+        </div>
+      </div>
     </div>
   </footer>
 
@@ -372,14 +478,29 @@
     </div>
   </div>
 
-  <!-- Modal 3: Rename Device -->
+  <!-- Modal 3: Rename Device / Add or Edit Customer -->
   <div id="renameModal"
     class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-xl flex flex-col gap-3">
       <h3 class="text-sm font-bold" id="renameModalTitle">Rename Device:</h3>
-      <input type="text" id="inputRename" placeholder="New label (e.g. XX01)"
-        class="w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code">
-      <p id="renameHint" class="text-[11px] text-[#916f69] -mt-1">Only letters, numbers, and underscores.</p>
+      <div class="flex flex-col gap-1">
+        <label id="renameNameLabel" for="inputRename" class="text-[11px] font-semibold text-[#5d403b]">Device Label</label>
+        <input type="text" id="inputRename" placeholder="New label (e.g. XX01)"
+          autocorrect="off" spellcheck="false" enterkeyhint="done"
+          aria-describedby="renameHint" aria-invalid="false"
+          class="w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code">
+      </div>
+      <div id="customerShortLabelGroup" class="hidden">
+        <div class="flex flex-col gap-1">
+          <label for="inputCustomerShortLabel" class="text-[11px] font-semibold text-[#5d403b]">Short Label (max 3 chars, optional)</label>
+          <input type="text" id="inputCustomerShortLabel" maxlength="3" placeholder="Auto (first 3 chars)"
+            autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"
+            aria-describedby="customerShortLabelHint renameHint" aria-invalid="false"
+            class="w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code uppercase">
+          <span id="customerShortLabelHint" class="text-[11px] text-[#916f69]">Leave blank to auto-fill from the first 3 characters on save.</span>
+        </div>
+      </div>
+      <p id="renameHint" aria-live="polite" class="text-[11px] text-[#916f69] -mt-1">Only letters, numbers, and underscores.</p>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="closeRenameModal()"
           class="px-3 py-1.5 text-xs font-semibold text-[#5d403b] cursor-pointer">Cancel</button>
@@ -414,6 +535,14 @@
         <label for="inputEventModalName" class="text-xs font-semibold text-[#5d403b]">Event</label>
         <input type="text" id="inputEventModalName" placeholder="Enter event name"
           class="w-full h-11 bg-[#f5f3f3] text-sm text-[#1b1c1c] font-medium px-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#916f69]">
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="inputEventModalPlannedDevices" class="text-xs font-semibold text-[#5d403b]">Planned Devices</label>
+        <input type="number" id="inputEventModalPlannedDevices" min="0" step="1" inputmode="numeric" value="0" aria-invalid="false"
+          onfocus="this.select()"
+          class="w-full h-11 bg-[#f5f3f3] text-sm text-[#1b1c1c] font-medium px-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#916f69]">
+        <p id="eventModalPlannedConflict" class="hidden text-[11px] font-semibold text-[#b80000] leading-snug mt-0.5"></p>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -472,7 +601,7 @@
         the offline cache.
       ======================================================================
     */
-    const APP_VERSION = "X001";
+    const APP_VERSION = "X002";
     <!-- antigravity sync test -->
 
     const CUSTOMER_PLACEHOLDER_NAME = "<change customer name>";
@@ -535,6 +664,85 @@
       return (ev.customer || "").trim();
     }
 
+    function normalizeCustomerShortLabel(val) {
+      return String(val || "").trim().slice(0, 3).trim().toUpperCase();
+    }
+
+    function resolveUniqueCustomerShortLabel(customers, name, desiredShort = "", excludeCustId = null) {
+      const used = new Set();
+      (customers || []).forEach(c => {
+        if (!c || c.id === excludeCustId) return;
+        if ((c.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME) return;
+        const normalized = normalizeCustomerShortLabel(c.short_label);
+        if (normalized) used.add(normalized);
+      });
+
+      const custom = normalizeCustomerShortLabel(desiredShort);
+      if (custom) {
+        if (!used.has(custom)) return custom;
+        for (let n = 1; n <= 999; n++) {
+          const suffix = String(n);
+          const prefixLen = n <= 9
+            ? Math.max(0, Math.min(2, custom.length - 1))
+            : Math.max(0, 3 - suffix.length);
+          const candidate = `${custom.slice(0, prefixLen)}${suffix}`;
+          if (!used.has(candidate)) return candidate;
+        }
+        return custom;
+      }
+
+      const base = normalizeCustomerShortLabel(name);
+      if (base && !used.has(base)) return base;
+
+      for (let n = 1; n <= 999; n++) {
+        const suffix = String(n);
+        const prefixLen = n <= 9
+          ? Math.max(0, Math.min(2, base.length - 1))
+          : Math.max(0, 3 - suffix.length);
+        const candidate = `${base.slice(0, prefixLen)}${suffix}`;
+        if (!used.has(candidate)) return candidate;
+      }
+      return base || "1";
+    }
+
+    function getEventCustomerShortLabel(store, ev) {
+      if (!ev) return "";
+      const cust = findCustomerById(store, ev.customer_id) || findCustomerByName(store, ev.customer);
+      if (cust) {
+        const stored = normalizeCustomerShortLabel(cust.short_label);
+        if (stored) return stored;
+      }
+      const fallbackName = getEventCustomerName(store, ev);
+      if (!fallbackName) return "";
+      return resolveUniqueCustomerShortLabel(store ? store.customers : [], fallbackName, "", cust ? cust.id : null);
+    }
+
+    function formatTwoDigits(n) {
+      const val = Math.max(0, parseInt(n, 10) || 0);
+      return val < 10 ? `0${val}` : `${val}`;
+    }
+
+    function getEventPlannedCount(ev) {
+      if (!ev) return 0;
+      const n = parseInt(ev.planned_devices, 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function getEventAssignmentStatus(store, eventId, excludeBookingId = null) {
+      const ev = findEventById(store, eventId);
+      if (!ev) return { assignedCount: 0, plannedCount: 0, isFull: false };
+      const bookings = getBookingsForEvent(store, eventId);
+      const otherAssigned = excludeBookingId
+        ? bookings.filter(b => b.id !== excludeBookingId).length
+        : bookings.length;
+      const plannedCount = getEventPlannedCount(ev);
+      return {
+        assignedCount: otherAssigned,
+        plannedCount,
+        isFull: otherAssigned >= plannedCount
+      };
+    }
+
     function getBookingEventName(store, booking) {
       if (!booking) return "";
       const ev = findEventById(store, booking.event_id);
@@ -589,15 +797,32 @@
 
     function getOverdueBookingForDeviceOnDate(store, deviceId, dateKey, todayKey) {
       if (!store || !deviceId || !dateKey || !todayKey) return null;
-      if (dateKey > todayKey) return null;
       const endedBefore = (store.bookings || [])
         .filter(b => b && b.device_id === deviceId && b.due_date && b.due_date < dateKey)
         .sort((a, b) => a.due_date.localeCompare(b.due_date));
-      return endedBefore.length > 0 ? endedBefore[endedBefore.length - 1] : null;
+      if (endedBefore.length === 0) return null;
+      const latestEnded = endedBefore[endedBefore.length - 1];
+      return latestEnded.due_date < todayKey ? latestEnded : null;
     }
 
     function hasDeviceBlockingBookings(store, deviceId) {
       return getBookingsForDevice(store, deviceId).length > 0;
+    }
+
+    function hasCustomerBlockingBookings(store, custId) {
+      if (!store || !custId) return false;
+      const cust = findCustomerById(store, custId);
+      const custNameUpper = cust ? (cust.name || "").trim().toUpperCase() : "";
+      return (store.bookings || []).some(b => {
+        if (!b) return false;
+        const ev = b.event_id ? findEventById(store, b.event_id) : null;
+        if (ev) {
+          if (ev.customer_id) return ev.customer_id === custId;
+          return Boolean(custNameUpper && (ev.customer || "").trim().toUpperCase() === custNameUpper);
+        }
+        if (b.customer_id) return b.customer_id === custId;
+        return Boolean(custNameUpper && (b.customer || "").trim().toUpperCase() === custNameUpper);
+      });
     }
 
     function getDeviceViewStateOnDate(store, dev, dateKey, todayKey = null) {
@@ -693,6 +918,23 @@
       if (!Array.isArray(data.events)) data.events = [];
       if (!Array.isArray(data.bookings)) data.bookings = [];
 
+      // Preserve unique custom short_labels first, then backfill missing/colliding ones uniquely
+      const usedShortLabels = new Set();
+      data.customers.forEach(c => {
+        const rawShort = normalizeCustomerShortLabel(c.short_label);
+        if (rawShort && !usedShortLabels.has(rawShort)) {
+          c.short_label = rawShort;
+          usedShortLabels.add(rawShort);
+        } else {
+          c.short_label = "";
+        }
+      });
+      data.customers.forEach(c => {
+        if (!c.short_label) {
+          c.short_label = resolveUniqueCustomerShortLabel(data.customers, c.name, "", c.id);
+        }
+      });
+
       let custMigSeq = 0;
       const ensureCustomerLink = (custId, custName) => {
         const existingById = findCustomerById(data, custId);
@@ -705,6 +947,7 @@
         const created = {
           id: `cust_mig_${Date.now()}_${custMigSeq}`,
           name: cleanName,
+          short_label: resolveUniqueCustomerShortLabel(data.customers, cleanName),
           is_active: true
         };
         data.customers.push(created);
@@ -742,7 +985,8 @@
           customer: custName,
           name: cleanName,
           out_date: ev.out_date,
-          due_date: ev.due_date
+          due_date: ev.due_date,
+          planned_devices: getEventPlannedCount(ev)
         };
         normalizedEvents.push(normalizedEv);
         eventsById.set(evId, normalizedEv);
@@ -821,7 +1065,8 @@
               customer: custName,
               name: sigName,
               out_date: outDate,
-              due_date: dueDate
+              due_date: dueDate,
+              planned_devices: 0
             };
             normalizedEvents.push(linkedEv);
             eventsById.set(newEvId, linkedEv);
@@ -883,7 +1128,7 @@
         slots.push({
           slot_number: i,
           slot_tag: `#${pad}`,
-          device_id: i <= 8 ? `lab_d${i}` : null
+          device_id: i <= 12 ? `lab_d${i}` : null
         });
       }
 
@@ -895,22 +1140,35 @@
         { id: "lab_d5", label: "LZ05", is_active: true, type: "LZ" },
         { id: "lab_d6", label: "LL01", is_active: true, type: "LL" },
         { id: "lab_d7", label: "LL02", is_active: true, type: "LL" },
-        { id: "lab_d8", label: "RET8", is_active: false, type: "LL" }
+        { id: "lab_d8", label: "RET8", is_active: false, type: "LL" },
+        { id: "lab_d9", label: "LZ06", is_active: true, type: "LZ" },
+        { id: "lab_d10", label: "LZ07", is_active: true, type: "LZ" },
+        { id: "lab_d11", label: "LL03", is_active: true, type: "LL" },
+        { id: "lab_d12", label: "LL04", is_active: true, type: "LL" }
       ];
 
       const customers = [
-        { id: "lab_c1", name: "Acme Events", is_active: true },
-        { id: "lab_c2", name: "Beta Stage", is_active: true },
-        { id: "lab_c3", name: "Gamma Audio", is_active: true },
-        { id: "lab_c4", name: "Nordic Light", is_active: true }
+        { id: "lab_c1", name: "Acme Events", short_label: "ACM", is_active: true },
+        { id: "lab_c2", name: "Acme Sound", short_label: "AC1", is_active: true },
+        { id: "lab_c3", name: "Beta Stage", short_label: "BST", is_active: true },
+        { id: "lab_c4", name: "Nordic Light", short_label: "NOR", is_active: true },
+        { id: "lab_c5", name: "A V Studio", short_label: "A V", is_active: false }
       ];
 
       const evPastStart = addDaysToDateKey(todayKey, -18);
       const evPastEnd = addDaysToDateKey(todayKey, -15);
       const evDueStart = addDaysToDateKey(todayKey, -6);
       const evDueEnd = addDaysToDateKey(todayKey, -3);
+      const evExpoStart = addDaysToDateKey(todayKey, -2);
+      const evExpoEnd = todayKey;
       const evNowStart = addDaysToDateKey(todayKey, -1);
       const evNowEnd = addDaysToDateKey(todayKey, 2);
+      const evPressStart = todayKey;
+      const evPressEnd = addDaysToDateKey(todayKey, 1);
+      const evGalaStart = todayKey;
+      const evGalaEnd = addDaysToDateKey(todayKey, 3);
+      const evPopStart = todayKey;
+      const evPopEnd = addDaysToDateKey(todayKey, 4);
       const evNextStart = addDaysToDateKey(todayKey, 1);
       const evNextEnd = addDaysToDateKey(todayKey, 4);
       const evTourStart = addDaysToDateKey(todayKey, 8);
@@ -919,36 +1177,62 @@
       const evFarEnd = addDaysToDateKey(todayKey, 27);
 
       const events = [
-        { id: "lab_ev_past", customer_id: "lab_c1", customer: "Acme Events", name: "Spring Expo", out_date: evPastStart, due_date: evPastEnd },
-        { id: "lab_ev_due", customer_id: "lab_c2", customer: "Beta Stage", name: "Club Night", out_date: evDueStart, due_date: evDueEnd },
-        { id: "lab_ev_today", customer_id: "lab_c4", customer: "Nordic Light", name: "Town Hall", out_date: evNowStart, due_date: evNowEnd },
-        { id: "lab_ev_next", customer_id: "lab_c1", customer: "Acme Events", name: "Trade Fair", out_date: evNextStart, due_date: evNextEnd },
-        { id: "lab_ev_tour", customer_id: "lab_c3", customer: "Gamma Audio", name: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
-        { id: "lab_ev_far", customer_id: "lab_c2", customer: "Beta Stage", name: "Acoustic Night", out_date: evFarStart, due_date: evFarEnd }
+        { id: "lab_ev_past", customer_id: "lab_c1", customer: "Acme Events", name: "Spring Expo", planned_devices: 2, out_date: evPastStart, due_date: evPastEnd },
+        { id: "lab_ev_due", customer_id: "lab_c3", customer: "Beta Stage", name: "Club Night", planned_devices: 2, out_date: evDueStart, due_date: evDueEnd },
+        { id: "lab_ev_expo", customer_id: "lab_c1", customer: "Acme Events", name: "Audio Summit", planned_devices: 1, out_date: evExpoStart, due_date: evExpoEnd },
+        { id: "lab_ev_today", customer_id: "lab_c4", customer: "Nordic Light", name: "Town Hall", planned_devices: 4, out_date: evNowStart, due_date: evNowEnd },
+        { id: "lab_ev_press", customer_id: "lab_c2", customer: "Acme Sound", name: "Press Briefing", planned_devices: 2, out_date: evPressStart, due_date: evPressEnd },
+        { id: "lab_ev_gala", customer_id: "lab_c3", customer: "Beta Stage", name: "City Gala", planned_devices: 2, out_date: evGalaStart, due_date: evGalaEnd },
+        { id: "lab_ev_pop", customer_id: "lab_c2", customer: "Acme Sound", name: "Pop-Up Studio", planned_devices: 1, out_date: evPopStart, due_date: evPopEnd },
+        { id: "lab_ev_next", customer_id: "lab_c1", customer: "Acme Events", name: "Trade Fair", planned_devices: 3, out_date: evNextStart, due_date: evNextEnd },
+        { id: "lab_ev_tour", customer_id: "lab_c4", customer: "Nordic Light", name: "Winter Tour", planned_devices: 4, out_date: evTourStart, due_date: evTourEnd },
+        { id: "lab_ev_far", customer_id: "lab_c3", customer: "Beta Stage", name: "Acoustic Night", planned_devices: 2, out_date: evFarStart, due_date: evFarEnd }
       ];
 
       const bookings = [
-        { id: "lab_bk1", device_id: "lab_d7", event_id: "lab_ev_due", customer_id: "lab_c2", customer: "Beta Stage", event: "Club Night", out_date: evDueStart, due_date: evDueEnd },
+        { id: "lab_bk1", device_id: "lab_d7", event_id: "lab_ev_due", customer_id: "lab_c3", customer: "Beta Stage", event: "Club Night", out_date: evDueStart, due_date: evDueEnd },
         { id: "lab_bk2", device_id: "lab_d1", event_id: "lab_ev_today", customer_id: "lab_c4", customer: "Nordic Light", event: "Town Hall", out_date: evNowStart, due_date: evNowEnd },
         { id: "lab_bk3", device_id: "lab_d2", event_id: "lab_ev_today", customer_id: "lab_c4", customer: "Nordic Light", event: "Town Hall", out_date: evNowStart, due_date: evNowEnd },
         { id: "lab_bk4", device_id: "lab_d3", event_id: "lab_ev_next", customer_id: "lab_c1", customer: "Acme Events", event: "Trade Fair", out_date: evNextStart, due_date: evNextEnd },
         { id: "lab_bk5", device_id: "lab_d6", event_id: "lab_ev_next", customer_id: "lab_c1", customer: "Acme Events", event: "Trade Fair", out_date: evNextStart, due_date: evNextEnd },
-        { id: "lab_bk6", device_id: "lab_d1", event_id: "lab_ev_tour", customer_id: "lab_c3", customer: "Gamma Audio", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
-        { id: "lab_bk7", device_id: "lab_d4", event_id: "lab_ev_tour", customer_id: "lab_c3", customer: "Gamma Audio", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
-        { id: "lab_bk8", device_id: "lab_d5", event_id: "lab_ev_tour", customer_id: "lab_c3", customer: "Gamma Audio", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd }
+        { id: "lab_bk6", device_id: "lab_d1", event_id: "lab_ev_tour", customer_id: "lab_c4", customer: "Nordic Light", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
+        { id: "lab_bk7", device_id: "lab_d4", event_id: "lab_ev_tour", customer_id: "lab_c4", customer: "Nordic Light", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
+        { id: "lab_bk8", device_id: "lab_d5", event_id: "lab_ev_tour", customer_id: "lab_c4", customer: "Nordic Light", event: "Winter Tour", out_date: evTourStart, due_date: evTourEnd },
+        { id: "lab_bk9", device_id: "lab_d9", event_id: "lab_ev_press", customer_id: "lab_c2", customer: "Acme Sound", event: "Press Briefing", out_date: evPressStart, due_date: evPressEnd },
+        { id: "lab_bk10", device_id: "lab_d10", event_id: "lab_ev_gala", customer_id: "lab_c3", customer: "Beta Stage", event: "City Gala", out_date: evGalaStart, due_date: evGalaEnd },
+        { id: "lab_bk11", device_id: "lab_d11", event_id: "lab_ev_gala", customer_id: "lab_c3", customer: "Beta Stage", event: "City Gala", out_date: evGalaStart, due_date: evGalaEnd },
+        { id: "lab_bk12", device_id: "lab_d12", event_id: "lab_ev_expo", customer_id: "lab_c1", customer: "Acme Events", event: "Audio Summit", out_date: evExpoStart, due_date: evExpoEnd }
       ];
 
-      return { slots, devices, customers, events, bookings };
+      return { demo_seed_version: APP_VERSION, slots, devices, customers, events, bookings };
     }
 
     function loadStore() {
       const raw = localStorage.getItem(STORAGE_KEY);
-      const isFresh = !raw;
-      let data = raw ? JSON.parse(raw) : createLabSeedData();
+      let data = null;
+      let needsSave = false;
+      if (!raw) {
+        data = createLabSeedData();
+        needsSave = true;
+      } else {
+        data = JSON.parse(raw);
+        const isLegacyLabSeed = Boolean(
+          data &&
+          !data.demo_seed_version &&
+          Array.isArray(data.devices) &&
+          data.devices.some(d => d && d.id === "lab_d1")
+        );
+        if (isLegacyLabSeed) {
+          data = createLabSeedData();
+          needsSave = true;
+        }
+      }
       const hadBookings = Array.isArray(data.bookings);
       const hadEvents = Array.isArray(data.events);
+      const hadCustomerShortLabels = Array.isArray(data.customers) &&
+        data.customers.every(c => c && typeof c.short_label === "string" && c.short_label.trim().length > 0);
       ensureEmptySlotBuffer(data);
-      if (isFresh || !hadBookings || !hadEvents) {
+      if (needsSave || !hadBookings || !hadEvents || !hadCustomerShortLabels) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
       return data;
@@ -961,8 +1245,8 @@
 
     let globalStore = loadStore();
 
-    let currentView = "grid";
-    let originView = "grid";
+    let currentView = "calendar";
+    let originView = "calendar";
     let activeDetailDeviceId = null;
     let activeDetailBookingId = null;
     let detailBaseline = {};
@@ -973,6 +1257,7 @@
     let setupWorkingStore = null;
     let setupOpenGroupIds = new Set();
     let setupOpenEventCustomerKeys = new Set();
+    let setupStagedUnassignedBookings = new Map();
     let setupActiveTab = "events";
     let isSetupDirty = false;
     let activeSwapSourceNum = null;
@@ -981,8 +1266,6 @@
     let activeRenameCustomerId = null;
     let activeEditEventId = null;
     let activeDeviceTypeId = null;
-    let copyEventResetTimer = null;
-    let copyEventActiveId = null;
 
     let listTargetScrollDevId = null;
     let listTargetOpenSection = null;
@@ -995,20 +1278,28 @@
       const prevView = currentView;
       currentView = viewName;
 
-      // Handle footer visibility: timelineFooter on Grid/List, calendarFooter on Calendar, hidden on Detail/Setup
+      // Handle footer visibility: Events (Grid/Calendar) + Days (Grid/List), hidden on Detail/Setup
+      const appBottomFooter = document.getElementById("appBottomFooter");
       const timelineFooter = document.getElementById("timelineFooter");
       const timelineFooterInner = document.getElementById("timelineFooterInner");
       const calendarFooter = document.getElementById("calendarFooter");
-      if (timelineFooter) {
-        if (viewName === "grid" || viewName === "list") {
-          timelineFooter.classList.remove("hidden");
-          if (timelineFooterInner) timelineFooterInner.classList.remove("invisible", "pointer-events-none");
-        } else {
-          timelineFooter.classList.add("hidden");
-        }
+      const showBottomFooter = (viewName === "grid" || viewName === "list" || viewName === "calendar");
+      if (appBottomFooter) {
+        appBottomFooter.classList.toggle("hidden", !showBottomFooter);
       }
       if (calendarFooter) {
-        calendarFooter.classList.toggle("hidden", viewName !== "calendar");
+        const showEventsRow = (viewName === "grid" || viewName === "calendar");
+        calendarFooter.classList.toggle("hidden", !showEventsRow);
+      }
+      if (timelineFooter) {
+        const showDaysRow = (viewName === "grid" || viewName === "list");
+        timelineFooter.classList.toggle("hidden", !showDaysRow);
+        timelineFooter.classList.toggle("border-t", viewName === "grid");
+        timelineFooter.classList.toggle("border-[#e9e8e7]", viewName === "grid");
+        timelineFooter.classList.toggle("pt-1.5", viewName === "grid");
+        if (showDaysRow && timelineFooterInner) {
+          timelineFooterInner.classList.remove("invisible", "pointer-events-none");
+        }
       }
 
       ["viewGrid", "viewList", "viewCalendar", "viewDetail", "viewSetup"].forEach(id => {
@@ -1039,6 +1330,7 @@
           telemetryBar.classList.toggle("hidden", viewName === "calendar");
         }
         applyMainTopPadding(viewName);
+        applyCalendarMainSnapMetrics();
 
         // Base styles for inactive tabs
         tabGrid.className = "px-3.5 h-7 rounded-xl text-xs font-semibold text-[#5d403b] hover:text-[#1b1c1c] transition-all cursor-pointer flex items-center justify-center";
@@ -1047,12 +1339,25 @@
 
         const mainEl = document.querySelector("main");
         if (viewName === "grid") {
+          const selKey = formatDateInputValue(selectedDate);
+          calendarSelectedDateKey = selKey;
+          if (calendarSelectedEventId) {
+            const activeEv = findEventById(globalStore, calendarSelectedEventId);
+            if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > selKey || selKey > activeEv.due_date) {
+              calendarSelectedEventId = null;
+            }
+          }
+          const evScrollMode = calendarSelectedEventId ? "intoView" : "preserve";
           tabGrid.className = "px-3.5 h-7 rounded-xl text-xs font-bold bg-white text-[#b80000] shadow-sm transition-all cursor-pointer flex items-center justify-center";
           updateHeaderCenterBadge();
           document.getElementById("viewGrid").classList.remove("hidden");
           renderGridView();
+          renderCalendarEventFooter(evScrollMode);
           updateTimelineFooter();
-          requestAnimationFrame(() => scrollTimelineToDate(selectedDate, false));
+          requestAnimationFrame(() => {
+            renderCalendarEventFooter(evScrollMode);
+            scrollTimelineToDate(selectedDate, false);
+          });
           if (mainEl) mainEl.scrollTop = 0;
         } else if (viewName === "list") {
           tabList.className = "px-3.5 h-7 rounded-xl text-xs font-bold bg-white text-[#b80000] shadow-sm transition-all cursor-pointer flex items-center justify-center";
@@ -1063,19 +1368,25 @@
           updateTimelineFooter();
           requestAnimationFrame(() => scrollTimelineToDate(selectedDate, false));
         } else if (viewName === "calendar") {
-          if (prevView === "grid" || prevView === "list") {
-            const todayKey = formatDateInputValue(getTodayAnchor());
-            const selKey = formatDateInputValue(selectedDate);
-            calendarSelectedDateKey = selKey !== todayKey ? selKey : null;
+          const selKey = formatDateInputValue(selectedDate);
+          calendarSelectedDateKey = selKey;
+          if (calendarSelectedEventId) {
+            const activeEv = findEventById(globalStore, calendarSelectedEventId);
+            if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > selKey || selKey > activeEv.due_date) {
+              calendarSelectedEventId = null;
+            }
           }
+          const evScrollMode = calendarSelectedEventId ? "intoView" : "preserve";
           tabMonth.className = "w-[92px] h-12 rounded-xl font-bold bg-white text-[#b80000] shadow-sm transition-all cursor-pointer flex flex-col items-center justify-center whitespace-nowrap";
           updateHeaderCenterBadge();
           document.getElementById("viewCalendar").classList.remove("hidden");
+          applyCalendarMainSnapMetrics();
           renderCalendarView();
-          renderCalendarEventFooter(true);
+          renderCalendarEventFooter(evScrollMode);
           scrollCalendarToDate(selectedDate, false);
           requestAnimationFrame(() => {
-            renderCalendarEventFooter(true);
+            applyCalendarMainSnapMetrics();
+            renderCalendarEventFooter(evScrollMode);
             scrollCalendarToDate(selectedDate, false);
           });
         }
@@ -1083,6 +1394,7 @@
         const mainEl = document.querySelector("main");
         if (mainEl) mainEl.scrollTop = 0;
         applyMainTopPadding("detail");
+        applyCalendarMainSnapMetrics();
         navMain.classList.add("hidden");
         navSub.classList.remove("hidden");
         if (detailHeaderSpacer) detailHeaderSpacer.classList.remove("hidden");
@@ -1095,16 +1407,18 @@
         const mainEl = document.querySelector("main");
         if (mainEl) mainEl.scrollTop = 0;
         applyMainTopPadding("setup");
+        applyCalendarMainSnapMetrics();
         navMain.classList.add("hidden");
         navSub.classList.remove("hidden");
         if (setupHeaderToggle) setupHeaderToggle.classList.remove("hidden");
         setupFABs.classList.remove("hidden");
         document.getElementById("viewSetup").classList.remove("hidden");
 
-        originView = prevView === "list" ? "list" : "grid";
+        originView = (prevView === "list" || prevView === "calendar") ? prevView : "grid";
         setupWorkingStore = JSON.parse(JSON.stringify(globalStore));
         setupOpenGroupIds.clear();
         setupOpenEventCustomerKeys.clear();
+        setupStagedUnassignedBookings.clear();
         setSetupClean();
         switchSetupTab("events");
       }
@@ -1115,6 +1429,7 @@
         switchView(originView);
       } else if (currentView === "setup") {
         setupWorkingStore = null;
+        setupStagedUnassignedBookings.clear();
         switchView(originView);
       }
     }
@@ -1132,6 +1447,12 @@
       const dateKey = formatDateInputValue(selectedDate);
       const todayKey = formatDateInputValue(getTodayAnchor());
       const activeEvent = calendarSelectedEventId ? findEventById(globalStore, calendarSelectedEventId) : null;
+      const activeEventNeedsDevices = Boolean(
+        activeEvent &&
+        activeEvent.out_date &&
+        activeEvent.due_date &&
+        !getEventAssignmentStatus(globalStore, activeEvent.id).isFull
+      );
       const container = document.getElementById("gridContainer");
       container.innerHTML = "";
 
@@ -1195,7 +1516,20 @@
           // Opaque #fbf9f9 base keeps bg-[#fbc02d]/40 readable over the dark grey event halo
           cardHtml = `<div class="relative z-10 w-full h-full rounded-2xl bg-[#fbf9f9] shadow-xs group-hover:brightness-105 group-active:scale-95 transition-all"><div class="flex flex-col items-center justify-center w-full h-full rounded-2xl bg-[#fbc02d]/40 text-[#1a1a1a]">${labelHtml}</div></div>`;
         } else {
-          cardHtml = `<div class="relative z-10 flex flex-col items-center justify-center w-full h-full rounded-2xl bg-[#2e7d32] text-white shadow-xs group-hover:brightness-105 group-active:scale-95 transition-all">${labelHtml}</div>`;
+          const isUnavailableForEvent = Boolean(
+            activeEventNeedsDevices &&
+            evaluateBookingDateConflicts(
+              getBookingsForDevice(globalStore, dev.id),
+              activeEvent.out_date,
+              activeEvent.due_date,
+              globalStore
+            ).hasConflict
+          );
+          if (isUnavailableForEvent) {
+            cardHtml = `<div class="relative z-10 w-full h-full rounded-2xl bg-[#fbf9f9] shadow-xs group-hover:brightness-105 group-active:scale-95 transition-all"><div class="flex flex-col items-center justify-center w-full h-full rounded-2xl bg-[#2e7d32]/40 text-[#1a1a1a]">${labelHtml}</div></div>`;
+          } else {
+            cardHtml = `<div class="relative z-10 flex flex-col items-center justify-center w-full h-full rounded-2xl bg-[#2e7d32] text-white shadow-xs group-hover:brightness-105 group-active:scale-95 transition-all">${labelHtml}</div>`;
+          }
         }
 
         btn.innerHTML = `${haloHtml}${cardHtml}`;
@@ -1313,7 +1647,7 @@
             : `${customerLabel.toLowerCase()}|${eventLabel.toLowerCase()}|${dev.out_date || ""}|${dev.due_date || ""}`;
           let group = groupByKey.get(key);
           if (!group) {
-            group = { customer: customerLabel, event: eventLabel, isDue: isDueGroup, items: [] };
+            group = { eventId: dev.event_id || null, customer: customerLabel, event: eventLabel, isDue: isDueGroup, items: [] };
             groupByKey.set(key, group);
             groups.push(group);
           }
@@ -1339,6 +1673,11 @@
         const iconId = `listOutIcon_${idx}`;
         accordionSections.push({ contentId, iconId });
 
+        const evObj = group.eventId ? findEventById(globalStore, group.eventId) : null;
+        const actualCount = evObj ? getBookingsForEvent(globalStore, evObj.id).length : group.items.length;
+        const plannedCount = getEventPlannedCount(evObj);
+        const countTag = `(${formatTwoDigits(actualCount)}/${formatTwoDigits(plannedCount)})`;
+
         const card = document.createElement("div");
         card.className = "flex flex-col rounded-xl bg-[#f5f3f3] border border-[#e9e8e7] overflow-hidden";
 
@@ -1346,13 +1685,14 @@
         headerBtn.type = "button";
         headerBtn.onclick = () => toggleAccordion(contentId, iconId);
         headerBtn.className = "w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-[#efeded] transition-colors gap-2";
-        const headingHtml = group.isDue
-          ? `<h2 class="text-xs uppercase font-semibold tracking-wider text-[#5d403b] truncate"><span class="font-extrabold">(DUE)</span> Out on Job - ${escapeHtml(group.customer)} &bull; ${escapeHtml(group.event)}</h2>`
-          : `<h2 class="text-xs uppercase font-bold tracking-wider text-[#5d403b] truncate">Out on Job - ${escapeHtml(group.customer)} &bull; ${escapeHtml(group.event)}</h2>`;
+        const topRowHtml = group.isDue
+          ? `<span class="text-xs uppercase font-semibold tracking-wider text-[#5d403b] truncate"><span class="font-extrabold">(DUE)</span> Out on Job - ${escapeHtml(group.customer)}</span>`
+          : `<span class="text-xs uppercase font-bold tracking-wider text-[#5d403b] truncate">Out on Job - ${escapeHtml(group.customer)}</span>`;
+        const secondRowHtml = `<span class="text-sm font-semibold text-[#1b1c1c] truncate mt-0.5"><span class="tabular-nums">${countTag}</span> ${escapeHtml(group.event)}</span>`;
         headerBtn.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            ${headingHtml}
-            <span class="px-2 py-0.5 rounded-full bg-[#e3e2e2] text-xs font-bold shrink-0">${group.items.length}</span>
+          <div class="flex flex-col min-w-0 flex-1">
+            ${topRowHtml}
+            ${secondRowHtml}
           </div>
           <svg id="${iconId}" class="w-5 h-5 text-[#916f69] transition-transform duration-200 fill-current shrink-0"
             viewBox="0 0 24 24">
@@ -1457,9 +1797,6 @@
     }
 
     // Detail View
-    const COPY_ICON_PATH = "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z";
-    const CHECK_ICON_PATH = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
-
     function formatEventDropdownLabel(store, ev) {
       if (!ev) return "";
       const custName = getEventCustomerName(store, ev);
@@ -1469,15 +1806,19 @@
       return custName ? `${ev.name} — ${custName} (${span})` : `${ev.name} (${span})`;
     }
 
-    function updateDetailEventSelectStyle() {
+    function updateDetailEventSelectStyle(evRec = null) {
       const select = document.getElementById("inputDetailEvent");
-      if (!select) return;
-      if (select.value) {
-        select.classList.remove("text-[#5d403b]/50");
-        select.classList.add("text-[#1b1c1c]");
+      const displayEl = document.getElementById("detailEventDisplayText");
+      if (!select || !displayEl) return;
+      const resolved = evRec !== null ? evRec : getSelectedDetailEventRecord();
+      if (select.value && resolved) {
+        displayEl.textContent = resolved.name || "Select event...";
+        displayEl.classList.remove("text-[#5d403b]/50");
+        displayEl.classList.add("text-[#1b1c1c]");
       } else {
-        select.classList.remove("text-[#1b1c1c]");
-        select.classList.add("text-[#5d403b]/50");
+        displayEl.textContent = "Select event...";
+        displayEl.classList.remove("text-[#1b1c1c]");
+        displayEl.classList.add("text-[#5d403b]/50");
       }
     }
 
@@ -1571,69 +1912,6 @@
       return null;
     }
 
-    function resetCopyEventIcon() {
-      if (copyEventResetTimer) {
-        clearTimeout(copyEventResetTimer);
-        copyEventResetTimer = null;
-      }
-      if (copyEventActiveId) {
-        const icon = document.getElementById(`iconCopyEvent_${copyEventActiveId}`);
-        if (icon) {
-          const pathEl = icon.querySelector("path");
-          if (pathEl) pathEl.setAttribute("d", COPY_ICON_PATH);
-          icon.classList.remove("text-[#2e7d32]");
-        }
-        copyEventActiveId = null;
-      }
-    }
-
-    function handleCopyEventName(evId) {
-      const targetStore = setupWorkingStore || globalStore;
-      const ev = findEventById(targetStore, evId);
-      const val = ev ? (ev.name || "").trim() : "";
-      if (!val) return;
-
-      const finishVisualFeedback = () => {
-        resetCopyEventIcon();
-        const icon = document.getElementById(`iconCopyEvent_${evId}`);
-        if (icon) {
-          const pathEl = icon.querySelector("path");
-          if (pathEl) pathEl.setAttribute("d", CHECK_ICON_PATH);
-          icon.classList.add("text-[#2e7d32]");
-          copyEventActiveId = evId;
-          copyEventResetTimer = setTimeout(() => {
-            resetCopyEventIcon();
-          }, 1200);
-        }
-      };
-
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        navigator.clipboard.writeText(val).then(finishVisualFeedback).catch(() => {
-          fallbackCopyText(val);
-          finishVisualFeedback();
-        });
-      } else {
-        fallbackCopyText(val);
-        finishVisualFeedback();
-      }
-    }
-
-    function fallbackCopyText(text) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-      } catch (err) {
-        console.warn("Clipboard fallback failed:", err);
-      }
-      document.body.removeChild(ta);
-    }
-
     function renderDetailReadonlyFields(evRec) {
       const custEl = document.getElementById("detailReadonlyCustomer");
       const outEl = document.getElementById("detailReadonlyOutDate");
@@ -1685,7 +1963,42 @@
         dueConflictEl.classList.toggle("hidden", !conflicts.dueMessage);
       }
 
-      return conflicts;
+      const selectEl = document.getElementById("inputDetailEvent");
+      const capErrorEl = document.getElementById("detailEventCapacityError");
+      const selectedEventVal = (selectEl?.value || "").trim();
+      const capacityBlocked = Boolean(
+        detailCurrentStatus === "out" &&
+        evRec &&
+        evRec.id &&
+        (selectedEventVal !== (detailBaseline.eventSelectVal || "") || detailBaseline.status !== "out") &&
+        getEventAssignmentStatus(globalStore, evRec.id, activeDetailBookingId).isFull
+      );
+
+      if (selectEl) {
+        selectEl.classList.toggle("ring-2", capacityBlocked);
+        selectEl.classList.toggle("ring-[#b80000]", capacityBlocked);
+        selectEl.setAttribute("aria-invalid", capacityBlocked ? "true" : "false");
+        if (capacityBlocked) {
+          selectEl.setAttribute("aria-describedby", "detailEventCapacityError");
+        } else {
+          selectEl.removeAttribute("aria-describedby");
+        }
+      }
+      if (capErrorEl) {
+        if (capacityBlocked) {
+          const cap = getEventAssignmentStatus(globalStore, evRec.id, activeDetailBookingId);
+          const totalAssigned = getBookingsForEvent(globalStore, evRec.id).length;
+          capErrorEl.textContent = cap.plannedCount === 0
+            ? `No planned devices configured (${formatTwoDigits(totalAssigned)}/${formatTwoDigits(cap.plannedCount)})`
+            : `All planned devices already assigned (${formatTwoDigits(totalAssigned)}/${formatTwoDigits(cap.plannedCount)})`;
+          capErrorEl.classList.remove("hidden");
+        } else {
+          capErrorEl.textContent = "";
+          capErrorEl.classList.add("hidden");
+        }
+      }
+
+      return { ...conflicts, capacityBlocked };
     }
 
     function initDetailView(devId) {
@@ -1732,7 +2045,9 @@
       document.getElementById("detailHeroLabel").textContent = dev.label;
       document.getElementById("detailHeroSlot").textContent = slotEntry ? slotEntry.slot_tag : "";
       populateDetailEventDropdown(detailBaseline.eventId, activeBooking);
-      renderDetailReadonlyFields(getSelectedDetailEventRecord());
+      const initialEvRec = getSelectedDetailEventRecord();
+      updateDetailEventSelectStyle(initialEvRec);
+      renderDetailReadonlyFields(initialEvRec);
       updateDetailDateFieldStates();
       updateDetailVisualState(detailCurrentStatus);
 
@@ -1774,7 +2089,13 @@
           ? evaluateBookingDateConflicts(otherBookings, evRec.out_date, evRec.due_date, globalStore)
           : { hasConflict: false };
         const selectionChanged = selectedEventVal !== (detailBaseline.eventSelectVal || "");
-        canSave = Boolean(evRec) && !conflicts.hasConflict && (selectionChanged || hasStatusChanged);
+        const capacityBlocked = Boolean(
+          evRec &&
+          evRec.id &&
+          (selectionChanged || hasStatusChanged) &&
+          getEventAssignmentStatus(globalStore, evRec.id, activeDetailBookingId).isFull
+        );
+        canSave = Boolean(evRec) && !conflicts.hasConflict && !capacityBlocked && (selectionChanged || hasStatusChanged);
       }
 
       if (canSave) {
@@ -1790,15 +2111,13 @@
       const selectedEventVal = (document.getElementById("inputDetailEvent")?.value || "").trim();
       const evRec = getSelectedDetailEventRecord();
 
-      updateDetailEventSelectStyle();
+      updateDetailEventSelectStyle(evRec);
       renderDetailReadonlyFields(evRec);
-      updateDetailDateFieldStates();
-
       if (selectedEventVal && detailCurrentStatus === "office") {
         updateDetailVisualState("out");
-      } else {
-        checkDetailSaveEligibility();
       }
+      updateDetailDateFieldStates();
+      checkDetailSaveEligibility();
     }
 
     document.getElementById("inputDetailEvent").addEventListener("change", (event) => {
@@ -1816,10 +2135,11 @@
       const legacyOpt = select.querySelector("option[data-legacy-event='true']");
       if (legacyOpt) legacyOpt.remove();
       select.value = "";
-      updateDetailEventSelectStyle();
+      updateDetailEventSelectStyle(null);
       renderDetailReadonlyFields(null);
-      updateDetailDateFieldStates();
       updateDetailVisualState("office");
+      updateDetailDateFieldStates();
+      checkDetailSaveEligibility();
     });
 
     function commitDetailSave() {
@@ -1841,6 +2161,16 @@
         const otherBookings = getBookingsForDevice(globalStore, activeDetailDeviceId, activeDetailBookingId);
         const conflicts = evaluateBookingDateConflicts(otherBookings, evRec.out_date, evRec.due_date, globalStore);
         if (conflicts.hasConflict) return;
+        const selectedEventVal = (document.getElementById("inputDetailEvent")?.value || "").trim();
+        const selectionChanged = selectedEventVal !== (detailBaseline.eventSelectVal || "");
+        const hasStatusChanged = detailCurrentStatus !== detailBaseline.status;
+        if (
+          evRec.id &&
+          (selectionChanged || hasStatusChanged) &&
+          getEventAssignmentStatus(globalStore, evRec.id, activeDetailBookingId).isFull
+        ) {
+          return;
+        }
 
         const existingIdx = activeDetailBookingId
           ? globalStore.bookings.findIndex(b => b.id === activeDetailBookingId)
@@ -1883,17 +2213,11 @@
     }
 
     // Setup View
-    function hasUneditedCustomerPlaceholder(store) {
-      const target = store || setupWorkingStore;
-      if (!target) return false;
-      return (target.customers || []).some(c => (c.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME);
-    }
-
     function updateSetupSaveButton() {
       const btnSave = document.getElementById("btnHeaderSave");
       if (!btnSave) return;
       btnSave.onclick = commitSetupSave;
-      const canSave = isSetupDirty && !hasUneditedCustomerPlaceholder(setupWorkingStore);
+      const canSave = isSetupDirty;
       if (canSave) {
         btnSave.disabled = false;
         btnSave.className = "px-5 py-2 bg-[#b80000] hover:bg-[#8b0000] text-white font-bold text-sm rounded-xl cursor-pointer shadow-sm transition-all shrink-0";
@@ -1908,16 +2232,10 @@
       if (!btnAdd) return;
       const isCustomerTab = setupActiveTab === "customers";
       const isEventTab = setupActiveTab === "events";
-      const isBlocked = isCustomerTab && hasUneditedCustomerPlaceholder(setupWorkingStore);
 
       btnAdd.setAttribute("aria-label", isEventTab ? "Add Event" : (isCustomerTab ? "Add Customer" : "Add Device"));
-      if (isBlocked) {
-        btnAdd.disabled = true;
-        btnAdd.className = "w-14 h-14 bg-[#efeded] text-[#5d403b]/40 rounded-2xl flex items-center justify-center shadow-sm cursor-not-allowed transition-all";
-      } else {
-        btnAdd.disabled = false;
-        btnAdd.className = "w-14 h-14 bg-[#b80000] text-white rounded-2xl flex items-center justify-center shadow-lg active:scale-95 transition-transform cursor-pointer";
-      }
+      btnAdd.disabled = false;
+      btnAdd.className = "w-14 h-14 bg-[#b80000] text-white rounded-2xl flex items-center justify-center shadow-lg active:scale-95 transition-transform cursor-pointer";
     }
 
     function updateSetupTransferFabState() {
@@ -1933,7 +2251,7 @@
     }
 
     function hasSetupPendingChanges() {
-      return isSetupDirty || hasUneditedCustomerPlaceholder(setupWorkingStore);
+      return isSetupDirty;
     }
 
     function updateSetupTabToggleState() {
@@ -2088,7 +2406,7 @@
 
             const devType = dev.type === "LL" ? "LL" : "LZ";
             let toggleHtml = `<div class="w-11 h-6 shrink-0"></div>`;
-            if (!hasBlockingBooking) {
+            if (!(hasBlockingBooking && dev.is_active)) {
               toggleHtml = `
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                   <input type="checkbox" ${dev.is_active ? "checked" : ""} class="sr-only peer" onchange="handleSetupDeviceActiveToggle('${dev.id}', this.checked)">
@@ -2103,7 +2421,7 @@
                 ? `(DUE) ${escapeHtml(getBookingCustomerName(setupWorkingStore, todayState.booking))} • ${escapeHtml(getBookingEventName(setupWorkingStore, todayState.booking))}`
                 : (hasBlockingBooking ? "Booked upcoming" : (isInactive ? "Inactive" : "Available")));
 
-            card.className = "w-full bg-white rounded-xl p-3 shadow-sm flex items-center justify-between gap-2";
+            card.className = "w-full bg-white rounded-xl p-3 shadow-sm flex items-center justify-between gap-2 scroll-mt-[170px] scroll-mb-28";
             card.innerHTML = `
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 <button type="button" onclick="openSwapModal(${slot.slot_number})" class="w-14 h-[44px] rounded-xl flex flex-col items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform select-none" style="background-color: ${badgeBg}; color: ${badgeText};">
@@ -2244,9 +2562,18 @@
 
           const titleClass = isPast ? "text-sm font-semibold text-[#9e9e9e] truncate" : "text-sm font-semibold text-[#1b1c1c] truncate";
           const metaClass = isPast ? "text-xs text-[#9e9e9e]" : "text-xs text-[#5d403b]";
-          const countBadgeHtml = deviceCount > 0
-            ? `<span class="px-1.5 py-0.5 rounded bg-[#efeded] text-[10px] font-semibold ${isPast ? "text-[#9e9e9e]" : "text-[#5d403b]"} shrink-0">${deviceCount} ${deviceCount === 1 ? "device" : "devices"}</span>`
-            : "";
+          const plannedCount = getEventPlannedCount(ev);
+          const countBadgeHtml = `<span class="px-2 py-0.5 rounded bg-[#efeded] text-xs font-semibold ${isPast ? "text-[#9e9e9e]" : "text-[#5d403b]"} shrink-0 tabular-nums">${formatTwoDigits(deviceCount)}/${formatTwoDigits(plannedCount)} devices</span>`;
+
+          const isToggleChecked = deviceCount > 0;
+          const canToggleRestore = setupStagedUnassignedBookings.has(ev.id);
+          const isToggleEnabled = isToggleChecked || canToggleRestore;
+          const toggleLabelClass = isToggleEnabled
+            ? "relative inline-flex items-center cursor-pointer shrink-0"
+            : "relative inline-flex items-center opacity-45 cursor-not-allowed shrink-0";
+          const toggleTitle = isToggleChecked
+            ? "Unassign all devices on Save"
+            : (canToggleRestore ? "Restore staged devices" : "No devices assigned");
 
           const deleteBtnClass = canDelete
             ? "p-2 rounded-lg text-[#5d403b] hover:text-[#b80000] active:scale-90 transition-all cursor-pointer shrink-0"
@@ -2260,14 +2587,13 @@
               </div>
               <span class="${metaClass} mt-0.5">${ev.out_date} &bull; ${ev.due_date}</span>
             </button>
-            <div class="flex items-center gap-0.5 shrink-0">
-              <button type="button" id="btnCopyEvent_${ev.id}" onclick="handleCopyEventName('${ev.id}')"
-                class="p-2 rounded-lg text-[#5d403b] hover:text-[#1b1c1c] active:scale-90 transition-all cursor-pointer shrink-0"
-                title="Copy event name" aria-label="Copy event name">
-                <svg id="iconCopyEvent_${ev.id}" class="w-[18px] h-[18px] fill-current" viewBox="0 0 24 24">
-                  <path d="${COPY_ICON_PATH}" />
-                </svg>
-              </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="${toggleLabelClass}" title="${toggleTitle}">
+                <input type="checkbox" ${isToggleChecked ? "checked" : ""} ${isToggleEnabled ? "" : "disabled"}
+                  aria-label="Toggle assigned devices for ${escapeHtml(ev.name)}"
+                  class="sr-only peer" onchange="handleSetupEventToggle('${ev.id}', this.checked)">
+                <div class="w-11 h-6 bg-[#dbdad9] peer-focus:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#b80000]/40 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#b80000]"></div>
+              </label>
               <button type="button" id="btnDeleteEvent_${ev.id}" ${canDelete ? `onclick="handleDeleteEvent('${ev.id}')"` : "disabled"}
                 class="${deleteBtnClass}"
                 title="${canDelete ? "Delete event" : "Cannot delete event while devices are assigned"}"
@@ -2287,9 +2613,102 @@
       });
     }
 
+    function handleSetupEventToggle(evId, isChecked) {
+      if (!setupWorkingStore || !evId) return;
+      if (!Array.isArray(setupWorkingStore.bookings)) {
+        setupWorkingStore.bookings = [];
+      }
+
+      if (!isChecked) {
+        const staged = [];
+        const remaining = [];
+        setupWorkingStore.bookings.forEach((b, idx) => {
+          if (b && b.event_id === evId) {
+            staged.push({ index: idx, booking: JSON.parse(JSON.stringify(b)) });
+          } else {
+            remaining.push(b);
+          }
+        });
+        if (staged.length === 0) {
+          renderSetupView();
+          return;
+        }
+        setupStagedUnassignedBookings.set(evId, staged);
+        setupWorkingStore.bookings = remaining;
+        setSetupDirty();
+        renderSetupView();
+      } else {
+        const staged = setupStagedUnassignedBookings.get(evId);
+        const ev = findEventById(setupWorkingStore, evId);
+        if (!staged || staged.length === 0 || !ev) {
+          setupStagedUnassignedBookings.delete(evId);
+          renderSetupView();
+          return;
+        }
+
+        const plannedLimit = getEventPlannedCount(ev);
+        const existingBookings = getBookingsForEvent(setupWorkingStore, evId);
+        if (existingBookings.length + staged.length > plannedLimit) {
+          setupStagedUnassignedBookings.delete(evId);
+          renderSetupView();
+          return;
+        }
+
+        const custName = getEventCustomerName(setupWorkingStore, ev);
+        const canRestoreAll = staged.every(entry => {
+          const bk = entry && entry.booking;
+          if (!bk || !bk.device_id) return false;
+          const other = getBookingsForDevice(setupWorkingStore, bk.device_id, bk.id);
+          return !evaluateBookingDateConflicts(other, ev.out_date, ev.due_date, setupWorkingStore).hasConflict;
+        });
+
+        if (!canRestoreAll) {
+          setupStagedUnassignedBookings.delete(evId);
+          renderSetupView();
+          return;
+        }
+
+        const nextBookings = setupWorkingStore.bookings.slice();
+        staged
+          .slice()
+          .sort((a, b) => a.index - b.index)
+          .forEach(entry => {
+            const restored = (
+              entry.booking.customer_id === ev.customer_id &&
+              entry.booking.customer === custName &&
+              entry.booking.event === ev.name &&
+              entry.booking.out_date === ev.out_date &&
+              entry.booking.due_date === ev.due_date
+            )
+              ? entry.booking
+              : {
+                  ...entry.booking,
+                  customer_id: ev.customer_id,
+                  customer: custName,
+                  event: ev.name,
+                  out_date: ev.out_date,
+                  due_date: ev.due_date
+                };
+            const insertAt = Math.max(0, Math.min(nextBookings.length, entry.index));
+            nextBookings.splice(insertAt, 0, restored);
+          });
+
+        setupWorkingStore.bookings = nextBookings;
+        setupStagedUnassignedBookings.delete(evId);
+
+        if (JSON.stringify(setupWorkingStore) === JSON.stringify(globalStore)) {
+          setSetupClean();
+        } else {
+          setSetupDirty();
+        }
+        renderSetupView();
+      }
+    }
+
     function handleDeleteEvent(evId) {
       if (!setupWorkingStore || !evId) return;
       if (getBookingsForEvent(setupWorkingStore, evId).length > 0) return;
+      setupStagedUnassignedBookings.delete(evId);
       setupWorkingStore.events = (setupWorkingStore.events || []).filter(ev => ev && ev.id !== evId);
       setSetupDirty();
       renderSetupView();
@@ -2315,6 +2734,10 @@
       customers.forEach(cust => {
         const isPlaceholder = (cust.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME;
         const isActive = Boolean(cust.is_active);
+        const hasBlockingBooking = !isPlaceholder && hasCustomerBlockingBookings(setupWorkingStore, cust.id);
+        const shortLabel = isPlaceholder
+          ? ""
+          : (normalizeCustomerShortLabel(cust.short_label) || resolveUniqueCustomerShortLabel(setupWorkingStore.customers, cust.name, "", cust.id));
 
         const card = document.createElement("div");
         card.id = `setup_cust_${cust.id}`;
@@ -2323,15 +2746,29 @@
         const nameColorClass = isPlaceholder
           ? "text-[#b80000] italic"
           : (isActive ? "text-[#1b1c1c]" : "text-[#9e9e9e]");
+        const shortBadgeClass = isActive
+          ? "bg-[#efeded] text-[#5d403b]"
+          : "bg-[#f5f3f3] text-[#9e9e9e]";
+        const shortBadgeHtml = shortLabel
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded ${shortBadgeClass} text-[11px] font-bold font-code tracking-wider shrink-0">${escapeHtml(shortLabel)}</span>`
+          : "";
+
+        let toggleHtml = `<div class="w-11 h-6 shrink-0"></div>`;
+        if (!(hasBlockingBooking && isActive)) {
+          toggleHtml = `
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" ${isActive ? "checked" : ""} aria-label="Toggle active status for ${escapeHtml(cust.name)}" class="sr-only peer" onchange="handleSetupCustomerActiveToggle('${cust.id}', this.checked)">
+              <div class="w-11 h-6 bg-[#dbdad9] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#b80000]"></div>
+            </label>
+          `;
+        }
 
         card.innerHTML = `
-          <button type="button" onclick="openCustomerRenameModal('${cust.id}')" class="text-sm font-semibold ${nameColorClass} text-left hover:underline cursor-pointer truncate min-w-0 flex-1">
-            ${escapeHtml(cust.name)}
+          <button type="button" onclick="openCustomerRenameModal('${cust.id}')" class="flex items-center gap-2 min-w-0 flex-1 text-left group cursor-pointer">
+            <span class="text-sm font-semibold ${nameColorClass} group-hover:underline truncate">${escapeHtml(cust.name)}</span>
+            ${shortBadgeHtml}
           </button>
-          <label class="relative inline-flex items-center cursor-pointer shrink-0">
-            <input type="checkbox" ${isActive ? "checked" : ""} class="sr-only peer" onchange="handleSetupCustomerActiveToggle('${cust.id}', this.checked)">
-            <div class="w-11 h-6 bg-[#dbdad9] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#b80000]"></div>
-          </label>
+          ${toggleHtml}
         `;
         container.appendChild(card);
       });
@@ -2341,6 +2778,7 @@
       if (!setupWorkingStore) return;
       const target = (setupWorkingStore.customers || []).find(c => c.id === custId);
       if (target) {
+        if (!isChecked && hasCustomerBlockingBookings(setupWorkingStore, custId)) return;
         target.is_active = isChecked;
         setSetupDirty();
         renderSetupCustomersView();
@@ -2354,23 +2792,7 @@
       if (!Array.isArray(setupWorkingStore.customers)) {
         setupWorkingStore.customers = [];
       }
-      if (hasUneditedCustomerPlaceholder(setupWorkingStore)) return;
-
-      const newCustId = `cust_${Date.now()}_${setupWorkingStore.customers.length + 1}`;
-      setupWorkingStore.customers.push({
-        id: newCustId,
-        name: CUSTOMER_PLACEHOLDER_NAME,
-        is_active: true
-      });
-
-      renderSetupView();
-
-      setTimeout(() => {
-        const targetCard = document.getElementById(`setup_cust_${newCustId}`);
-        if (targetCard) {
-          targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 100);
+      openCustomerRenameModal(null);
     }
 
     function toggleSetupGroup(id, btn) {
@@ -2392,11 +2814,14 @@
     function handleSetupDeviceActiveToggle(devId, isChecked) {
       const target = setupWorkingStore.devices.find(d => d.id === devId);
       if (target) {
+        if (!isChecked && hasDeviceBlockingBookings(setupWorkingStore, devId)) return;
         target.is_active = isChecked;
         setSetupDirty();
         renderSetupView();
       }
     }
+
+    let setupAddDeviceScrollTimer = null;
 
     function handleAddDevice() {
       if (!setupWorkingStore) {
@@ -2429,12 +2854,19 @@
         setSetupDirty();
         renderSetupView();
 
-        setTimeout(() => {
-          const targetCard = document.getElementById(`setup_card_slot_${targetSlot.slot_number}`);
-          if (targetCard) {
-            targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
-        }, 100);
+        if (setupAddDeviceScrollTimer) {
+          clearTimeout(setupAddDeviceScrollTimer);
+          setupAddDeviceScrollTimer = null;
+        }
+        setupAddDeviceScrollTimer = setTimeout(() => {
+          setupAddDeviceScrollTimer = null;
+          requestAnimationFrame(() => {
+            const targetCard = document.getElementById(`setup_row_${newDevId}`);
+            if (targetCard) {
+              targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          });
+        }, 80);
       }
     }
 
@@ -2479,10 +2911,11 @@
     }
 
     function commitSetupSave() {
-      if (hasUneditedCustomerPlaceholder(setupWorkingStore)) return;
       globalStore = JSON.parse(JSON.stringify(setupWorkingStore));
       saveStore(globalStore);
+      setupStagedUnassignedBookings.clear();
       setSetupClean();
+      renderSetupView();
     }
 
     // Swap Modal
@@ -2563,9 +2996,16 @@
       activeRenameCustomerId = null;
       const dev = setupWorkingStore.devices.find(d => d.id === devId);
       document.getElementById("renameModalTitle").textContent = `Rename Device (${dev ? dev.label : devId})`;
+      document.getElementById("renameNameLabel").textContent = "Device Label";
+      document.getElementById("customerShortLabelGroup").classList.add("hidden");
+      const shortInput = document.getElementById("inputCustomerShortLabel");
+      shortInput.value = "";
+      shortInput.placeholder = "Auto (first 3 chars)";
+      shortInput.setAttribute("aria-invalid", "false");
       const input = document.getElementById("inputRename");
       input.placeholder = "New label (e.g. XX01)";
       input.className = "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code";
+      input.setAttribute("aria-invalid", "false");
       input.value = dev ? dev.label : "";
       document.getElementById("btnConfirmRename").textContent = "Rename";
       validateRenameInput();
@@ -2574,18 +3014,27 @@
       setTimeout(() => input.focus(), 50);
     }
 
-    function openCustomerRenameModal(custId) {
+    function openCustomerRenameModal(custId = null) {
       activeRenameMode = "customer";
-      activeRenameCustomerId = custId;
+      activeRenameCustomerId = custId || null;
       activeRenameDeviceId = null;
-      const cust = (setupWorkingStore.customers || []).find(c => c.id === custId);
-      const isPlaceholder = cust && (cust.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME;
-      document.getElementById("renameModalTitle").textContent = isPlaceholder ? "Add Customer" : "Rename Customer";
+      const cust = activeRenameCustomerId
+        ? (setupWorkingStore.customers || []).find(c => c.id === activeRenameCustomerId)
+        : null;
+      const isAdding = !cust;
+      const isPlaceholder = Boolean(cust && (cust.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME);
+      document.getElementById("renameModalTitle").textContent = (isAdding || isPlaceholder) ? "Add Customer" : "Edit Customer";
+      document.getElementById("renameNameLabel").textContent = "Customer Name";
+      document.getElementById("customerShortLabelGroup").classList.remove("hidden");
       const input = document.getElementById("inputRename");
       input.placeholder = "Customer name";
       input.className = "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none";
+      input.setAttribute("aria-invalid", "false");
       input.value = (cust && !isPlaceholder) ? cust.name : "";
-      document.getElementById("btnConfirmRename").textContent = isPlaceholder ? "Apply" : "Rename";
+      const shortInput = document.getElementById("inputCustomerShortLabel");
+      shortInput.value = (!isPlaceholder && cust) ? normalizeCustomerShortLabel(cust.short_label) : "";
+      shortInput.setAttribute("aria-invalid", "false");
+      document.getElementById("btnConfirmRename").textContent = isAdding ? "Add" : (isPlaceholder ? "Apply" : "Save");
       validateRenameInput();
       document.getElementById("renameModal").classList.remove("hidden");
       setScrollLock(true);
@@ -2594,6 +3043,9 @@
 
     function closeRenameModal() {
       document.getElementById("renameModal").classList.add("hidden");
+      document.getElementById("customerShortLabelGroup").classList.add("hidden");
+      document.getElementById("inputRename").setAttribute("aria-invalid", "false");
+      document.getElementById("inputCustomerShortLabel").setAttribute("aria-invalid", "false");
       setScrollLock(false);
       activeRenameDeviceId = null;
       activeRenameCustomerId = null;
@@ -2601,24 +3053,55 @@
 
     function validateRenameInput() {
       const input = document.getElementById("inputRename");
+      const shortInput = document.getElementById("inputCustomerShortLabel");
+      const shortHint = document.getElementById("customerShortLabelHint");
       const btn = document.getElementById("btnConfirmRename");
       const hint = document.getElementById("renameHint");
       const val = input.value.trim();
 
       if (activeRenameMode === "customer") {
         const currentCust = (setupWorkingStore.customers || []).find(c => c.id === activeRenameCustomerId);
+        const isPlaceholder = !currentCust || (currentCust.name || "").trim() === CUSTOMER_PLACEHOLDER_NAME;
+        const customShort = normalizeCustomerShortLabel(shortInput.value);
+        const autoPreview = val
+          ? resolveUniqueCustomerShortLabel(setupWorkingStore.customers || [], val, "", activeRenameCustomerId)
+          : "";
+
+        shortInput.placeholder = autoPreview ? `Auto (${autoPreview})` : "Auto (first 3 chars)";
+        if (shortHint) {
+          shortHint.textContent = autoPreview
+            ? `Leave blank to auto-fill "${autoPreview}" on save.`
+            : "Leave blank to auto-fill from the first 3 characters on save.";
+        }
+
+        const setInputErrorState = (hasNameErr, hasShortErr) => {
+          input.setAttribute("aria-invalid", hasNameErr ? "true" : "false");
+          input.className = hasNameErr
+            ? "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none ring-1 ring-[#b80000]"
+            : "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none";
+          shortInput.setAttribute("aria-invalid", hasShortErr ? "true" : "false");
+          shortInput.className = hasShortErr
+            ? "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code uppercase ring-1 ring-[#b80000]"
+            : "w-full h-11 bg-[#f5f3f3] text-sm px-3 rounded-lg focus:outline-none font-code uppercase";
+        };
 
         if (!val) {
           btn.disabled = true;
           btn.className = "px-4 py-1.5 bg-[#efeded] text-[#5d403b]/40 text-xs font-bold rounded-lg cursor-not-allowed";
-          hint.textContent = "Customer name cannot be empty.";
-          hint.className = "text-[11px] text-[#b80000] -mt-1";
+          setInputErrorState(!isPlaceholder, false);
+          hint.textContent = isPlaceholder
+            ? "Enter customer name and optional 3-char short label."
+            : "Customer name cannot be empty.";
+          hint.className = isPlaceholder
+            ? "text-[11px] text-[#916f69] -mt-1"
+            : "text-[11px] text-[#b80000] -mt-1";
           return;
         }
 
         if (val === CUSTOMER_PLACEHOLDER_NAME) {
           btn.disabled = true;
           btn.className = "px-4 py-1.5 bg-[#efeded] text-[#5d403b]/40 text-xs font-bold rounded-lg cursor-not-allowed";
+          setInputErrorState(true, false);
           hint.textContent = "Please enter an actual customer name.";
           hint.className = "text-[11px] text-[#b80000] -mt-1";
           return;
@@ -2630,22 +3113,44 @@
         if (duplicateCust) {
           btn.disabled = true;
           btn.className = "px-4 py-1.5 bg-[#efeded] text-[#5d403b]/40 text-xs font-bold rounded-lg cursor-not-allowed";
+          setInputErrorState(true, false);
           hint.textContent = `"${val}" already exists.`;
           hint.className = "text-[11px] text-[#b80000] -mt-1";
           return;
         }
 
-        if (currentCust && currentCust.name.trim() === val) {
+        const duplicateShortCust = customShort
+          ? (setupWorkingStore.customers || []).find(
+              c => c.id !== activeRenameCustomerId &&
+                (c.name || "").trim() !== CUSTOMER_PLACEHOLDER_NAME &&
+                normalizeCustomerShortLabel(c.short_label) === customShort
+            )
+          : null;
+        if (duplicateShortCust) {
           btn.disabled = true;
           btn.className = "px-4 py-1.5 bg-[#efeded] text-[#5d403b]/40 text-xs font-bold rounded-lg cursor-not-allowed";
-          hint.textContent = "Current customer name.";
+          setInputErrorState(false, true);
+          hint.textContent = `Short label "${customShort}" is already used by "${duplicateShortCust.name}".`;
+          hint.className = "text-[11px] text-[#b80000] -mt-1";
+          return;
+        }
+
+        setInputErrorState(false, false);
+        const effectiveShort = customShort || autoPreview;
+        const currentShort = currentCust ? normalizeCustomerShortLabel(currentCust.short_label) : "";
+        if (!isPlaceholder && currentCust && currentCust.name.trim() === val && currentShort === effectiveShort) {
+          btn.disabled = true;
+          btn.className = "px-4 py-1.5 bg-[#efeded] text-[#5d403b]/40 text-xs font-bold rounded-lg cursor-not-allowed";
+          hint.textContent = "No changes to save.";
           hint.className = "text-[11px] text-[#916f69] -mt-1";
           return;
         }
 
         btn.disabled = false;
         btn.className = "px-4 py-1.5 bg-[#b80000] hover:bg-[#8b0000] text-white text-xs font-bold rounded-lg cursor-pointer transition-colors";
-        hint.textContent = "Valid customer name.";
+        hint.textContent = customShort
+          ? `Valid customer (${effectiveShort}).`
+          : `Valid customer — auto short label: "${effectiveShort}".`;
         hint.className = "text-[11px] text-[#2e7d32] -mt-1";
         return;
       }
@@ -2693,7 +3198,14 @@
 
     document.getElementById("inputRename").addEventListener("input", validateRenameInput);
     document.getElementById("inputRename").addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !document.getElementById("btnConfirmRename").disabled) {
+      if (!e.isComposing && e.key === "Enter" && !document.getElementById("btnConfirmRename").disabled) {
+        e.preventDefault();
+        confirmRenameAction();
+      }
+    });
+    document.getElementById("inputCustomerShortLabel").addEventListener("input", validateRenameInput);
+    document.getElementById("inputCustomerShortLabel").addEventListener("keydown", (e) => {
+      if (!e.isComposing && e.key === "Enter" && !document.getElementById("btnConfirmRename").disabled) {
         e.preventDefault();
         confirmRenameAction();
       }
@@ -2709,10 +3221,29 @@
         );
         if (duplicateCust) return;
 
+        const desiredShort = normalizeCustomerShortLabel(document.getElementById("inputCustomerShortLabel").value);
+        if (desiredShort) {
+          const duplicateShort = (setupWorkingStore.customers || []).some(
+            c => c.id !== activeRenameCustomerId &&
+              (c.name || "").trim() !== CUSTOMER_PLACEHOLDER_NAME &&
+              normalizeCustomerShortLabel(c.short_label) === desiredShort
+          );
+          if (duplicateShort) return;
+        }
+
+        const resolvedShort = desiredShort
+          ? desiredShort
+          : resolveUniqueCustomerShortLabel(setupWorkingStore.customers, newVal, "", activeRenameCustomerId);
+
+        const wasAdd = !activeRenameCustomerId;
+        let targetCustId = activeRenameCustomerId;
+        let changed = false;
+
         if (activeRenameCustomerId) {
           const cust = (setupWorkingStore.customers || []).find(c => c.id === activeRenameCustomerId);
           if (cust) {
             cust.name = newVal;
+            cust.short_label = resolvedShort;
             if (Array.isArray(setupWorkingStore.events)) {
               setupWorkingStore.events.forEach(ev => {
                 if (ev.customer_id === cust.id) {
@@ -2727,11 +3258,36 @@
                 }
               });
             }
-            setSetupDirty();
-            renderSetupView();
+            changed = true;
           }
+        } else {
+          if (!Array.isArray(setupWorkingStore.customers)) {
+            setupWorkingStore.customers = [];
+          }
+          targetCustId = `cust_${Date.now()}_${setupWorkingStore.customers.length + 1}`;
+          setupWorkingStore.customers.push({
+            id: targetCustId,
+            name: newVal,
+            short_label: resolvedShort,
+            is_active: true
+          });
+          changed = true;
+        }
+
+        if (changed) {
+          setSetupDirty();
+          renderSetupView();
         }
         closeRenameModal();
+
+        if (wasAdd && targetCustId) {
+          setTimeout(() => {
+            const targetCard = document.getElementById(`setup_cust_${targetCustId}`);
+            if (targetCard) {
+              targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }, 100);
+        }
         return;
       }
 
@@ -2817,6 +3373,7 @@
       document.getElementById("btnConfirmEventModal").textContent = "Add";
       populateEventModalCustomerDropdown(null, "");
       document.getElementById("inputEventModalName").value = "";
+      document.getElementById("inputEventModalPlannedDevices").value = "0";
       document.getElementById("inputEventModalOutDate").value = "";
       document.getElementById("inputEventModalDueDate").value = "";
       validateEventModal();
@@ -2833,6 +3390,7 @@
       document.getElementById("btnConfirmEventModal").textContent = "Apply";
       populateEventModalCustomerDropdown(ev.customer_id, ev.customer);
       document.getElementById("inputEventModalName").value = ev.name || "";
+      document.getElementById("inputEventModalPlannedDevices").value = String(getEventPlannedCount(ev));
       document.getElementById("inputEventModalOutDate").value = ev.out_date || "";
       document.getElementById("inputEventModalDueDate").value = ev.due_date || "";
       validateEventModal();
@@ -2888,12 +3446,44 @@
     function validateEventModal() {
       const custVal = (document.getElementById("inputEventModalCustomer")?.value || "").trim();
       const nameVal = (document.getElementById("inputEventModalName")?.value || "").trim();
+      const plannedEl = document.getElementById("inputEventModalPlannedDevices");
+      const plannedErrEl = document.getElementById("eventModalPlannedConflict");
       const outEl = document.getElementById("inputEventModalOutDate");
       const dueEl = document.getElementById("inputEventModalDueDate");
       const outErrEl = document.getElementById("eventModalOutDateConflict");
       const dueErrEl = document.getElementById("eventModalDueDateConflict");
       const btn = document.getElementById("btnConfirmEventModal");
-      if (!outEl || !dueEl || !btn) return;
+      if (!outEl || !dueEl || !btn || !plannedEl) return;
+
+      const rawPlanned = (plannedEl.value || "").trim();
+      const plannedIsInt = /^\d+$/.test(rawPlanned);
+      const plannedVal = plannedIsInt ? parseInt(rawPlanned, 10) : -1;
+      const assignedCount = activeEditEventId ? getBookingsForEvent(setupWorkingStore, activeEditEventId).length : 0;
+      plannedEl.min = String(assignedCount);
+
+      let plannedInvalid = false;
+      let plannedMsg = "";
+      if (!plannedIsInt || plannedVal < 0) {
+        plannedInvalid = true;
+        plannedMsg = "Enter a valid number (0 or higher).";
+      } else if (plannedVal < assignedCount) {
+        plannedInvalid = true;
+        plannedMsg = `At least ${formatTwoDigits(assignedCount)} already assigned.`;
+      }
+
+      plannedEl.classList.toggle("ring-2", plannedInvalid);
+      plannedEl.classList.toggle("ring-[#b80000]", plannedInvalid);
+      plannedEl.classList.toggle("text-[#b80000]", plannedInvalid);
+      plannedEl.setAttribute("aria-invalid", plannedInvalid ? "true" : "false");
+      if (plannedInvalid) {
+        plannedEl.setAttribute("aria-describedby", "eventModalPlannedConflict");
+      } else {
+        plannedEl.removeAttribute("aria-describedby");
+      }
+      if (plannedErrEl) {
+        plannedErrEl.textContent = plannedMsg;
+        plannedErrEl.classList.toggle("hidden", !plannedMsg);
+      }
 
       const outVal = outEl.value;
       const dueVal = dueEl.value;
@@ -2944,13 +3534,14 @@
           changed = (
             custVal !== existingCustVal ||
             nameVal !== (existing.name || "") ||
+            plannedVal !== getEventPlannedCount(existing) ||
             outVal !== (existing.out_date || "") ||
             dueVal !== (existing.due_date || "")
           );
         }
       }
 
-      const isValid = Boolean(custVal && nameVal && outVal && dueVal) && !outInvalid && !dueInvalid && changed;
+      const isValid = Boolean(custVal && nameVal && outVal && dueVal) && !plannedInvalid && !outInvalid && !dueInvalid && changed;
       btn.disabled = !isValid;
       btn.className = isValid
         ? "px-4 py-1.5 bg-[#b80000] hover:bg-[#8b0000] text-white text-xs font-bold rounded-lg cursor-pointer transition-colors"
@@ -2966,7 +3557,7 @@
       validateEventModal();
     });
 
-    ["inputEventModalName", "inputEventModalOutDate", "inputEventModalDueDate"].forEach(id => {
+    ["inputEventModalName", "inputEventModalPlannedDevices", "inputEventModalOutDate", "inputEventModalDueDate"].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener("input", validateEventModal);
       el.addEventListener("change", validateEventModal);
@@ -2981,11 +3572,15 @@
     function confirmEventModalAction() {
       const custVal = (document.getElementById("inputEventModalCustomer")?.value || "").trim();
       const nameVal = (document.getElementById("inputEventModalName")?.value || "").trim();
+      const rawPlanned = (document.getElementById("inputEventModalPlannedDevices")?.value || "").trim();
+      const plannedVal = /^\d+$/.test(rawPlanned) ? parseInt(rawPlanned, 10) : -1;
       const outVal = document.getElementById("inputEventModalOutDate")?.value || "";
       const dueVal = document.getElementById("inputEventModalDueDate")?.value || "";
-      if (!custVal || !nameVal || !outVal || !dueVal || dueVal < outVal) return;
+      if (!custVal || !nameVal || plannedVal < 0 || !outVal || !dueVal || dueVal < outVal) return;
 
       if (activeEditEventId) {
+        const assignedCount = getBookingsForEvent(setupWorkingStore, activeEditEventId).length;
+        if (plannedVal < assignedCount) return;
         const cross = evaluateEventCrossDeviceConflicts(activeEditEventId, outVal, dueVal);
         if (cross.hasConflict) return;
       }
@@ -3011,8 +3606,21 @@
           existing.customer_id = resolvedCustId;
           existing.customer = resolvedCustName;
           existing.name = nameVal;
+          existing.planned_devices = plannedVal;
           existing.out_date = outVal;
           existing.due_date = dueVal;
+          if (setupStagedUnassignedBookings.has(activeEditEventId)) {
+            const staged = setupStagedUnassignedBookings.get(activeEditEventId);
+            const stillValid = Array.isArray(staged) && staged.length <= plannedVal && staged.every(entry => {
+              const bk = entry && entry.booking;
+              if (!bk || !bk.device_id) return false;
+              const other = getBookingsForDevice(setupWorkingStore, bk.device_id, bk.id);
+              return !evaluateBookingDateConflicts(other, outVal, dueVal, setupWorkingStore).hasConflict;
+            });
+            if (!stillValid) {
+              setupStagedUnassignedBookings.delete(activeEditEventId);
+            }
+          }
           if (Array.isArray(setupWorkingStore.bookings)) {
             setupWorkingStore.bookings.forEach(b => {
               if (b.event_id === activeEditEventId) {
@@ -3032,6 +3640,7 @@
           customer_id: resolvedCustId,
           customer: resolvedCustName,
           name: nameVal,
+          planned_devices: plannedVal,
           out_date: outVal,
           due_date: dueVal
         });
@@ -3282,19 +3891,120 @@
       }
     }
 
+    function isEventOverdueOnDate(store, eventId, refDateKey, todayKey) {
+      if (!store || !eventId || !refDateKey || !todayKey) return false;
+      const evBookings = getBookingsForEvent(store, eventId);
+      if (evBookings.length === 0) return false;
+      const devMap = new Map((store.devices || []).map(d => [d.id, d]));
+      return evBookings.some(bk => {
+        if (!bk || !bk.device_id) return false;
+        const dev = devMap.get(bk.device_id);
+        if (!dev) return false;
+        const { state, booking } = getDeviceViewStateOnDate(store, dev, refDateKey, todayKey);
+        return state === "overdue" && booking && booking.event_id === eventId;
+      });
+    }
+
+    function getEventDurationDays(ev) {
+      if (!ev || !ev.out_date || !ev.due_date) return 0;
+      const outDt = parseDateKey(ev.out_date);
+      const dueDt = parseDateKey(ev.due_date);
+      if (!outDt || !dueDt) return 0;
+      return Math.max(0, diffCalendarDaysLocal(dueDt, outDt) + 1);
+    }
+
+    function compareEventsListOrder(store, a, b, overdueSet = null) {
+      const aDue = overdueSet ? overdueSet.has(a.id) : false;
+      const bDue = overdueSet ? overdueSet.has(b.id) : false;
+      if (aDue !== bDue) return aDue ? -1 : 1;
+
+      const custA = getEventCustomerName(store, a) || "Unspecified Customer";
+      const custB = getEventCustomerName(store, b) || "Unspecified Customer";
+      const cmpCust = custA.localeCompare(custB, undefined, { sensitivity: "base" }) || custA.localeCompare(custB);
+      if (cmpCust !== 0) return cmpCust;
+
+      const cmpOut = (a.out_date || "").localeCompare(b.out_date || "");
+      if (cmpOut !== 0) return cmpOut;
+
+      const cmpDue = (a.due_date || "").localeCompare(b.due_date || "");
+      if (cmpDue !== 0) return cmpDue;
+
+      const nameA = (a.name || "").trim() || "No event";
+      const nameB = (b.name || "").trim() || "No event";
+      return nameA.localeCompare(nameB, undefined, { sensitivity: "base" }) || nameA.localeCompare(nameB);
+    }
+
+    function compareCalendarEventsStripOrder(store, a, b, overdueSet = null) {
+      const durDiff = getEventDurationDays(b) - getEventDurationDays(a);
+      if (durDiff !== 0) return durDiff;
+      return compareEventsListOrder(store, a, b, overdueSet);
+    }
+
+    function getCalendarOverdueEventSet(store, events, refDateKey, todayKey) {
+      const dueIds = new Set();
+      (events || []).forEach(ev => {
+        if (ev && ev.id && isEventOverdueOnDate(store, ev.id, refDateKey, todayKey)) {
+          dueIds.add(ev.id);
+        }
+      });
+      return dueIds;
+    }
+
+    function getCalendarEventHalfDaySpan(ev, startDate, totalDays) {
+      if (!ev || !ev.out_date || !ev.due_date || !startDate || totalDays <= 0) return null;
+      const startDt = parseDateKey(ev.out_date);
+      const endDt = parseDateKey(ev.due_date);
+      if (!startDt || !endDt) return null;
+      const startDay = Math.max(0, Math.min(totalDays - 1, diffCalendarDaysLocal(startDt, startDate)));
+      const endDay = Math.max(startDay, Math.min(totalDays - 1, diffCalendarDaysLocal(endDt, startDate)));
+      const isSingleDay = ev.out_date === ev.due_date;
+      const startSlot = isSingleDay ? (startDay * 2) : (startDay * 2 + 1);
+      const endSlot = isSingleDay ? (startDay * 2 + 1) : (endDay * 2);
+      return { startSlot, endSlot };
+    }
+
+    function assignCalendarEventLanes(sortedEvents, startDate, totalDays) {
+      const laneIntervals = [];
+      const placed = [];
+      (sortedEvents || []).forEach(ev => {
+        if (!ev || !ev.out_date || !ev.due_date) return;
+        const span = getCalendarEventHalfDaySpan(ev, startDate, totalDays);
+        if (!span) return;
+        let laneIdx = -1;
+        for (let i = 0; i < laneIntervals.length; i++) {
+          const overlaps = laneIntervals[i].some(
+            item => item.startSlot <= span.endSlot && span.startSlot <= item.endSlot
+          );
+          if (!overlaps) {
+            laneIdx = i;
+            break;
+          }
+        }
+        if (laneIdx === -1) {
+          laneIdx = laneIntervals.length;
+          laneIntervals.push([]);
+        }
+        laneIntervals[laneIdx].push(span);
+        placed.push({ ev, laneIdx, startSlot: span.startSlot, endSlot: span.endSlot });
+      });
+      return { placed, usedLanes: laneIntervals.length };
+    }
+
     function handleMonthBadgeClick() {
+      calendarStartupLocked = false;
       if (currentView === "calendar") {
-        calendarSelectedDateKey = null;
-        calendarSelectedEventId = null;
-        selectedDate = getTodayAnchor();
-        updateTimelineFooter();
-        renderCalendarView();
-        renderCalendarEventFooter(true);
-        scrollCalendarToDate(selectedDate, false);
-        requestAnimationFrame(() => {
-          renderCalendarEventFooter(true);
-          scrollCalendarToDate(selectedDate, false);
-        });
+        const today = getTodayAnchor();
+        const todayKey = formatDateInputValue(today);
+        selectedDate = today;
+        if (calendarSelectedEventId) {
+          calendarSelectedEventId = null;
+          updateCalendarSelectedStrip(null);
+        }
+        updateCalendarSelectedDay(todayKey);
+        renderHeaderCalendarBadge(today.getFullYear(), today.getMonth());
+        renderCalendarEventFooter("preserve");
+        updateTimelineFooter({ skipScroll: true });
+        scrollCalendarToDate(today, true);
       } else {
         const footer = document.getElementById("timelineFooter");
         if (footer) footer.classList.add("hidden");
@@ -3303,70 +4013,123 @@
     }
 
     function handleCalendarDayClick(cellDate, dateKey) {
-      if (calendarSelectedDateKey === dateKey) {
-        calendarSelectedDateKey = null;
-        selectedDate = getTodayAnchor();
-      } else {
-        calendarSelectedDateKey = dateKey;
-        selectedDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+      calendarStartupLocked = false;
+      selectedDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+      if (calendarSelectedEventId) {
+        const activeEv = findEventById(globalStore, calendarSelectedEventId);
+        if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > dateKey || dateKey > activeEv.due_date) {
+          calendarSelectedEventId = null;
+          updateCalendarSelectedStrip(null);
+        }
       }
-      updateTimelineFooter();
-      renderCalendarView();
+      updateCalendarSelectedDay(dateKey);
+      renderHeaderCalendarBadge(cellDate.getFullYear(), cellDate.getMonth());
+      renderCalendarEventFooter("preserve");
+      updateTimelineFooter({ skipScroll: true });
+      scrollCalendarToDate(cellDate, true);
     }
 
     function handleCalendarEventChipClick(evId) {
+      calendarStartupLocked = false;
       if (calendarSelectedEventId === evId) {
         calendarSelectedEventId = null;
-        renderCalendarView();
+        if (currentView === "calendar") {
+          updateCalendarSelectedStrip(null);
+        } else if (currentView === "grid") {
+          renderGridView();
+        }
         renderCalendarEventFooter("preserve");
         return;
       }
       calendarSelectedEventId = evId;
-      renderCalendarView();
-      renderCalendarEventFooter("intoView");
       const ev = findEventById(globalStore, evId);
-      if (ev && ev.out_date) {
+      const needsScrollToEvent = Boolean(
+        ev && ev.out_date && (
+          !calendarSelectedDateKey ||
+          ev.out_date > calendarSelectedDateKey ||
+          calendarSelectedDateKey > ev.due_date
+        )
+      );
+
+      if (needsScrollToEvent) {
         const outDt = parseDateKey(ev.out_date);
         if (outDt) {
-          renderHeaderCalendarBadge(outDt.getFullYear(), outDt.getMonth());
-          scrollCalendarToDate(outDt, true);
-          requestAnimationFrame(() => {
+          selectedDate = outDt;
+          calendarSelectedDateKey = ev.out_date;
+          if (currentView === "calendar") {
+            updateCalendarSelectedDay(ev.out_date);
+            renderHeaderCalendarBadge(outDt.getFullYear(), outDt.getMonth());
+            updateTimelineFooter({ skipScroll: true });
             scrollCalendarToDate(outDt, true);
-          });
+          } else {
+            updateTimelineFooter({ smooth: true });
+          }
         }
       }
+
+      if (currentView === "calendar") {
+        updateCalendarSelectedStrip(evId);
+      } else if (currentView === "grid") {
+        renderGridView();
+      }
+      renderCalendarEventFooter("intoView");
     }
 
     function renderCalendarEventFooter(mode = "preserve") {
       const track = document.getElementById("calendarEventsTrack");
       if (!track) return;
       const scrollMode = typeof mode === "string" ? mode : (mode ? "center" : "preserve");
-      const prevScrollLeft = track.scrollLeft || 0;
+      const rawPrevScroll = Math.max(0, calendarEventsPreservedScrollLeft || track.scrollLeft || 0);
+      const suppressSeq = ++calendarEventsSuppressSeq;
+      suppressCalendarEventsScrollRecord = true;
       track.innerHTML = "";
 
-      const events = (globalStore && Array.isArray(globalStore.events)) ? globalStore.events.slice() : [];
-      events.sort((a, b) => {
-        const cmpOut = (a.out_date || "").localeCompare(b.out_date || "");
-        if (cmpOut !== 0) return cmpOut;
-        const cmpDue = (a.due_date || "").localeCompare(b.due_date || "");
-        if (cmpDue !== 0) return cmpDue;
-        const custA = getEventCustomerName(globalStore, a);
-        const custB = getEventCustomerName(globalStore, b);
-        const cmpCust = custA.localeCompare(custB, undefined, { sensitivity: "base" }) || custA.localeCompare(custB);
-        if (cmpCust !== 0) return cmpCust;
-        return (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }) || (a.name || "").localeCompare(b.name || "");
-      });
+      const todayKey = formatDateInputValue(getTodayAnchor());
+      const allEvents = (globalStore && Array.isArray(globalStore.events)) ? globalStore.events.slice() : [];
+      const isDayFiltered = Boolean(calendarSelectedDateKey);
+
+      let events = allEvents;
+      if (isDayFiltered) {
+        const overdueSet = getCalendarOverdueEventSet(globalStore, allEvents, calendarSelectedDateKey, todayKey);
+        events = allEvents
+          .filter(ev => ev && ev.out_date && ev.due_date && ev.out_date <= calendarSelectedDateKey && calendarSelectedDateKey <= ev.due_date)
+          .sort((a, b) => compareCalendarEventsStripOrder(globalStore, a, b, overdueSet));
+      } else {
+        events.sort((a, b) => {
+          const cmpOut = (a.out_date || "").localeCompare(b.out_date || "");
+          if (cmpOut !== 0) return cmpOut;
+          const cmpDue = (a.due_date || "").localeCompare(b.due_date || "");
+          if (cmpDue !== 0) return cmpDue;
+          const custA = getEventCustomerName(globalStore, a);
+          const custB = getEventCustomerName(globalStore, b);
+          const cmpCust = custA.localeCompare(custB, undefined, { sensitivity: "base" }) || custA.localeCompare(custB);
+          if (cmpCust !== 0) return cmpCust;
+          return (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }) || (a.name || "").localeCompare(b.name || "");
+        });
+      }
 
       if (calendarSelectedEventId && !events.some(ev => ev.id === calendarSelectedEventId)) {
         calendarSelectedEventId = null;
       }
 
       if (events.length === 0) {
-        track.innerHTML = `<div class="w-full text-center text-xs text-[#916f69] font-medium">No events scheduled</div>`;
+        const emptyText = isDayFiltered
+          ? `No events on ${formatShortMmDd(calendarSelectedDateKey)}`
+          : "No events scheduled";
+        track.innerHTML = `<div class="w-full text-center text-xs text-[#916f69] font-medium">${emptyText}</div>`;
+        if (typeof track.scrollLeft === "number") {
+          track.scrollLeft = 0;
+        }
+        updateCalendarEventsScrollHints();
+        requestAnimationFrame(() => {
+          if (calendarEventsSuppressSeq === suppressSeq) {
+            suppressCalendarEventsScrollRecord = false;
+          }
+          updateCalendarEventsScrollHints();
+        });
         return;
       }
 
-      const todayKey = formatDateInputValue(getTodayAnchor());
       let centerEvent = events.find(ev => ev.out_date && ev.due_date && ev.out_date <= todayKey && todayKey <= ev.due_date);
       if (!centerEvent) {
         centerEvent = events.find(ev => ev.due_date && ev.due_date >= todayKey) || events[events.length - 1];
@@ -3379,6 +4142,9 @@
         const isPast = Boolean(ev.due_date && ev.due_date < todayKey);
         const custName = getEventCustomerName(globalStore, ev);
         const dateSpan = [ev.out_date, ev.due_date].filter(Boolean).join(" &bull; ");
+        const actualCount = getBookingsForEvent(globalStore, ev.id).length;
+        const plannedCount = getEventPlannedCount(ev);
+        const countTag = `(${formatTwoDigits(actualCount)}/${formatTwoDigits(plannedCount)})`;
         const edgeMarginClass = `${idx === 0 ? " ml-1" : ""}${idx === events.length - 1 ? " mr-1" : ""}`;
 
         const chip = document.createElement("button");
@@ -3403,7 +4169,7 @@
           <div class="relative z-10 w-full flex flex-col items-center transition-transform group-active:scale-95">
             <span class="w-full px-1 text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] truncate text-center ${custHeaderColor}">${custName ? escapeHtml(custName) : "&nbsp;"}</span>
             <div class="${cardClass}">
-              <span class="text-sm font-semibold ${titleColor} truncate w-full text-center">${escapeHtml(ev.name)}</span>
+              <span class="text-sm font-semibold ${titleColor} truncate w-full text-center"><span class="tabular-nums">${countTag}</span> ${escapeHtml(ev.name)}</span>
               <span class="text-xs ${metaColor} mt-0.5 whitespace-nowrap text-center">${dateSpan}</span>
             </div>
           </div>
@@ -3417,35 +4183,46 @@
         }
       });
 
-      if (scrollMode === "center" && centerChipEl && typeof track.scrollLeft === "number") {
-        const clientW = track.clientWidth || 0;
+      const clientW = track.clientWidth || 0;
+      const scrollW = track.scrollWidth || 0;
+      const maxScroll = clientW > 0 ? Math.max(0, scrollW - clientW) : rawPrevScroll;
+      const clampedPrevLeft = clientW > 0 ? Math.min(maxScroll, rawPrevScroll) : rawPrevScroll;
+
+      if (scrollMode === "start" && typeof track.scrollLeft === "number") {
+        calendarEventsPreservedScrollLeft = 0;
+        if (typeof track.scrollTo === "function") {
+          track.scrollTo({ left: 0, behavior: "auto" });
+        } else {
+          track.scrollLeft = 0;
+        }
+      } else if (scrollMode === "center" && centerChipEl && typeof track.scrollLeft === "number") {
         const offsetW = centerChipEl.offsetWidth || 0;
         const offsetL = centerChipEl.offsetLeft || 0;
         const targetLeft = Math.max(0, offsetL - Math.max(0, (clientW - offsetW) / 2));
+        calendarEventsPreservedScrollLeft = targetLeft;
         if (typeof track.scrollTo === "function") {
           track.scrollTo({ left: targetLeft, behavior: "auto" });
         } else {
           track.scrollLeft = targetLeft;
         }
       } else if (scrollMode === "intoView" && selectedChipEl && typeof track.scrollLeft === "number") {
-        track.scrollLeft = prevScrollLeft;
-        const clientW = track.clientWidth || 0;
+        track.scrollLeft = clampedPrevLeft;
         if (clientW > 0) {
           const haloPad = 6;
           const chipW = selectedChipEl.offsetWidth || 0;
           const chipL = selectedChipEl.offsetLeft || 0;
           const needLeft = Math.max(0, chipL - haloPad);
           const needRight = chipL + chipW + haloPad;
-          const viewLeft = prevScrollLeft;
+          const viewLeft = clampedPrevLeft;
           const viewRight = viewLeft + clientW;
           let targetLeft = null;
           if (chipW + haloPad * 2 >= clientW || needLeft < viewLeft) {
             targetLeft = needLeft;
           } else if (needRight > viewRight) {
-            const maxScroll = Math.max(0, (track.scrollWidth || needRight) - clientW);
             targetLeft = Math.min(maxScroll, needRight - clientW);
           }
           if (targetLeft !== null) {
+            calendarEventsPreservedScrollLeft = targetLeft;
             if (typeof track.scrollTo === "function") {
               track.scrollTo({ left: targetLeft, behavior: "smooth" });
             } else {
@@ -3454,7 +4231,76 @@
           }
         }
       } else if (typeof track.scrollLeft === "number") {
-        track.scrollLeft = prevScrollLeft;
+        track.scrollLeft = clampedPrevLeft;
+      }
+      updateCalendarEventsScrollHints();
+      requestAnimationFrame(() => {
+        if (calendarEventsSuppressSeq === suppressSeq) {
+          suppressCalendarEventsScrollRecord = false;
+        }
+        updateCalendarEventsScrollHints();
+      });
+    }
+
+    let calendarEventsHintRaf = null;
+    let calendarEventsPreservedScrollLeft = 0;
+    let suppressCalendarEventsScrollRecord = false;
+    let calendarEventsSuppressSeq = 0;
+
+    function updateCalendarEventsScrollHints() {
+      const track = document.getElementById("calendarEventsTrack");
+      const leftHint = document.getElementById("calendarEventsHintLeft");
+      const rightHint = document.getElementById("calendarEventsHintRight");
+      if (!track || !leftHint || !rightHint) return;
+
+      const clientW = track.clientWidth || 0;
+      const scrollW = track.scrollWidth || 0;
+      const scrollL = track.scrollLeft || 0;
+      const threshold = 3;
+
+      const canScrollLeft = clientW > 0 && scrollW > clientW + threshold && scrollL > threshold;
+      const canScrollRight = clientW > 0 && scrollW > clientW + threshold && (scrollL + clientW) < (scrollW - threshold);
+
+      leftHint.classList.toggle("opacity-100", canScrollLeft);
+      leftHint.classList.toggle("opacity-0", !canScrollLeft);
+      rightHint.classList.toggle("opacity-100", canScrollRight);
+      rightHint.classList.toggle("opacity-0", !canScrollRight);
+    }
+
+    function scheduleCalendarEventsScrollHints() {
+      if (calendarEventsHintRaf) return;
+      calendarEventsHintRaf = requestAnimationFrame(() => {
+        calendarEventsHintRaf = null;
+        updateCalendarEventsScrollHints();
+      });
+    }
+
+    function recordCalendarEventsUserScroll(track) {
+      if (suppressCalendarEventsScrollRecord || !track) return;
+      const clientW = track.clientWidth || 0;
+      const scrollW = track.scrollWidth || 0;
+      if (clientW > 0 && scrollW > clientW) {
+        calendarEventsPreservedScrollLeft = Math.max(0, Math.min(scrollW - clientW, track.scrollLeft || 0));
+      }
+    }
+
+    function setupCalendarEventsHintListeners() {
+      const track = document.getElementById("calendarEventsTrack");
+      if (!track) return;
+      track.addEventListener("scroll", () => {
+        recordCalendarEventsUserScroll(track);
+        scheduleCalendarEventsScrollHints();
+      }, { passive: true });
+      if ("onscrollend" in window) {
+        track.addEventListener("scrollend", () => {
+          recordCalendarEventsUserScroll(track);
+          updateCalendarEventsScrollHints();
+        }, { passive: true });
+      }
+      window.addEventListener("resize", scheduleCalendarEventsScrollHints, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(scheduleCalendarEventsScrollHints);
+        ro.observe(track);
       }
     }
 
@@ -3529,7 +4375,9 @@
     let timelineRenderedMeta = { startKey: "", endKey: "", todayKey: "", activeKey: "" };
     let timelineScrollRaf = null;
     let suppressTimelineScrollSync = false;
+    let timelineStartupLocked = true;
     let timelineProgrammaticTimer = null;
+    let timelineProgrammaticTargetLeft = null;
     let timelineSnapSettleTimer = null;
 
     function applyTimelineChipVisual(chip, dayDate, dateKey, todayKey, selectedKey) {
@@ -3548,6 +4396,11 @@
         ? "border-[#3f3f3f] bg-[#525252]"
         : "border-transparent bg-transparent";
       chip.className = `timeline-day-btn shrink-0 snap-center group p-[3px] rounded-2xl border flex flex-col items-center cursor-pointer select-none focus:outline-none ${outerFrameClass}`;
+      if (isSelected) {
+        chip.setAttribute("aria-current", "date");
+      } else {
+        chip.removeAttribute("aria-current");
+      }
 
       const headerColor = isSelected ? "text-white" : (isPast ? "text-[#9e9e9e]" : "text-[#5d403b]");
       let boxStateClass = "";
@@ -3570,7 +4423,7 @@
 
       chip.innerHTML = `
         <span class="w-full px-1 text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] text-center ${headerColor}">${dayName}</span>
-        <div class="w-16 h-16 rounded-xl flex items-center justify-center transition-all group-active:scale-95 ${boxStateClass}">
+        <div class="timeline-day-box w-16 h-16 rounded-xl flex items-center justify-center transition-all group-active:scale-95 ${boxStateClass}">
           ${dateHtml}
         </div>
       `;
@@ -3588,20 +4441,24 @@
         clearTimeout(timelineProgrammaticTimer);
         timelineProgrammaticTimer = null;
       }
+      timelineProgrammaticTargetLeft = null;
       suppressTimelineScrollSync = true;
-      if (typeof container.scrollTo === "function") {
-        container.scrollTo({ left: targetLeft, behavior: smooth ? "smooth" : "auto" });
-      }
-      if (!smooth || typeof container.scrollTo !== "function") {
-        container.scrollLeft = targetLeft;
-      }
+      const alreadyAtTarget = Math.abs((container.scrollLeft || 0) - targetLeft) < 1;
 
-      if (smooth) {
+      if (smooth && !alreadyAtTarget && typeof container.scrollTo === "function") {
+        timelineProgrammaticTargetLeft = targetLeft;
+        container.scrollTo({ left: targetLeft, behavior: "smooth" });
         timelineProgrammaticTimer = setTimeout(() => {
           suppressTimelineScrollSync = false;
           timelineProgrammaticTimer = null;
+          timelineProgrammaticTargetLeft = null;
         }, 750);
       } else {
+        const prevSnap = container.style.scrollSnapType;
+        container.style.scrollSnapType = "none";
+        container.scrollLeft = targetLeft;
+        void container.offsetWidth;
+        container.style.scrollSnapType = prevSnap;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             suppressTimelineScrollSync = false;
@@ -3630,7 +4487,7 @@
         container.innerHTML = "";
         const startSpacer = document.createElement("div");
         startSpacer.setAttribute("aria-hidden", "true");
-        startSpacer.className = "shrink-0 w-[calc(50%-38px)] h-1 pointer-events-none";
+        startSpacer.className = "timeline-day-spacer shrink-0 w-[calc(50%-38px)] h-1 pointer-events-none";
         container.appendChild(startSpacer);
 
         for (let i = 0; i < totalDays; i++) {
@@ -3647,7 +4504,7 @@
 
         const endSpacer = document.createElement("div");
         endSpacer.setAttribute("aria-hidden", "true");
-        endSpacer.className = "shrink-0 w-[calc(50%-38px)] h-1 pointer-events-none";
+        endSpacer.className = "timeline-day-spacer shrink-0 w-[calc(50%-38px)] h-1 pointer-events-none";
         container.appendChild(endSpacer);
 
         timelineRenderedMeta = { startKey, endKey, todayKey, activeKey: selectedKey };
@@ -3672,7 +4529,7 @@
     }
 
     function syncTimelineCenterFromScroll() {
-      if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync) return;
+      if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync || timelineStartupLocked) return;
       const container = document.getElementById("timelineDaysContainer");
       if (!container || !container.clientWidth) return;
 
@@ -3699,11 +4556,22 @@
       const parsed = parseDateKey(closestKey);
       if (!parsed) return;
       selectedDate = parsed;
-      updateTimelineFooter({ skipScroll: true });
       if (currentView === "grid") {
+        calendarSelectedDateKey = closestKey;
+        if (calendarSelectedEventId) {
+          const activeEv = findEventById(globalStore, calendarSelectedEventId);
+          if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > closestKey || closestKey > activeEv.due_date) {
+            calendarSelectedEventId = null;
+          }
+        }
+        updateTimelineFooter({ skipScroll: true });
+        renderCalendarEventFooter("preserve");
         renderGridView();
-      } else if (currentView === "list") {
-        renderListView();
+      } else {
+        updateTimelineFooter({ skipScroll: true });
+        if (currentView === "list") {
+          renderListView();
+        }
       }
     }
 
@@ -3712,46 +4580,121 @@
       if (!container) return;
 
       const releaseSuppression = () => {
+        timelineStartupLocked = false;
         if (timelineProgrammaticTimer) {
           clearTimeout(timelineProgrammaticTimer);
           timelineProgrammaticTimer = null;
         }
+        timelineProgrammaticTargetLeft = null;
         suppressTimelineScrollSync = false;
       };
 
       container.addEventListener("pointerdown", releaseSuppression, { passive: true });
       container.addEventListener("touchstart", releaseSuppression, { passive: true });
       container.addEventListener("wheel", releaseSuppression, { passive: true });
+      container.addEventListener("keydown", releaseSuppression, { passive: true });
+
+      const supportsScrollEnd = "onscrollend" in window;
 
       container.addEventListener("scroll", () => {
-        if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync) return;
-        if (timelineScrollRaf) cancelAnimationFrame(timelineScrollRaf);
-        timelineScrollRaf = requestAnimationFrame(syncTimelineCenterFromScroll);
+        if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync || timelineStartupLocked) return;
+        if (!timelineScrollRaf) {
+          timelineScrollRaf = requestAnimationFrame(() => {
+            timelineScrollRaf = null;
+            syncTimelineCenterFromScroll();
+          });
+        }
 
-        if (timelineSnapSettleTimer) clearTimeout(timelineSnapSettleTimer);
-        timelineSnapSettleTimer = setTimeout(syncTimelineCenterFromScroll, 110);
+        if (!supportsScrollEnd) {
+          if (timelineSnapSettleTimer) clearTimeout(timelineSnapSettleTimer);
+          timelineSnapSettleTimer = setTimeout(syncTimelineCenterFromScroll, 110);
+        }
       }, { passive: true });
 
-      container.addEventListener("scrollend", () => {
-        releaseSuppression();
-        syncTimelineCenterFromScroll();
-      }, { passive: true });
+      if (supportsScrollEnd) {
+        container.addEventListener("scrollend", () => {
+          if (timelineStartupLocked) return;
+          if (
+            timelineProgrammaticTimer &&
+            timelineProgrammaticTargetLeft !== null &&
+            Math.abs((container.scrollLeft || 0) - timelineProgrammaticTargetLeft) > 4
+          ) {
+            return;
+          }
+          releaseSuppression();
+          syncTimelineCenterFromScroll();
+        }, { passive: true });
+      }
 
-      window.addEventListener("resize", () => {
+      const recenterIfVisible = () => {
         if (currentView === "grid" || currentView === "list") {
           scrollTimelineToDate(selectedDate, false);
         }
-      }, { passive: true });
+      };
+
+      window.addEventListener("resize", recenterIfVisible, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => {
+          if (timelineStartupLocked) {
+            recenterIfVisible();
+          }
+        });
+        ro.observe(container);
+      }
+
+      const stabilizeStartupTimeline = () => {
+        if (timelineStartupLocked) {
+          recenterIfVisible();
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              timelineStartupLocked = false;
+            });
+          });
+        }
+      };
+
+      if (document.readyState === "complete") {
+        stabilizeStartupTimeline();
+      } else {
+        document.addEventListener("DOMContentLoaded", () => {
+          if (timelineStartupLocked) recenterIfVisible();
+        }, { once: true });
+        window.addEventListener("load", stabilizeStartupTimeline, { once: true });
+        setTimeout(() => {
+          if (timelineStartupLocked) recenterIfVisible();
+        }, 150);
+        setTimeout(stabilizeStartupTimeline, 600);
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (timelineStartupLocked) recenterIfVisible();
+        });
+      }
     }
 
     function selectDay(date, smoothScroll = false) {
+      timelineStartupLocked = false;
       selectedDate = new Date(date);
+      const dateKey = formatDateInputValue(selectedDate);
+      if (currentView === "grid" || currentView === "calendar") {
+        calendarSelectedDateKey = dateKey;
+        if (calendarSelectedEventId) {
+          const activeEv = findEventById(globalStore, calendarSelectedEventId);
+          if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > dateKey || dateKey > activeEv.due_date) {
+            calendarSelectedEventId = null;
+            if (currentView === "calendar") updateCalendarSelectedStrip(null);
+          }
+        }
+      }
       updateTimelineFooter({ smooth: smoothScroll });
       if (currentView === "calendar") {
         renderCalendarView();
+        renderCalendarEventFooter("preserve");
         scrollCalendarToDate(selectedDate, false);
       } else if (currentView === "grid") {
         renderGridView();
+        renderCalendarEventFooter("preserve");
       } else if (currentView === "list") {
         renderListView();
       }
@@ -3839,10 +4782,10 @@
           addDateRange(bk.out_date, bk.due_date, devId);
 
           const overdueStart = addDaysToDateKey(bk.due_date, 1);
-          if (overdueStart && overdueStart <= todayKey) {
+          if (overdueStart && bk.due_date < todayKey) {
             const nextBk = devBookings[i + 1];
-            const nextLimit = nextBk ? addDaysToDateKey(nextBk.out_date, -1) : todayKey;
-            const overdueEnd = (nextLimit && nextLimit < todayKey) ? nextLimit : todayKey;
+            const nextLimit = nextBk ? addDaysToDateKey(nextBk.out_date, -1) : endKey;
+            const overdueEnd = (nextLimit && nextLimit < endKey) ? nextLimit : endKey;
             if (overdueStart <= overdueEnd) {
               addDateRange(overdueStart, overdueEnd, devId);
             }
@@ -3853,13 +4796,138 @@
       return byDay;
     }
 
-    // Render Continuous 5-Column Rolling Calendar Grid (2-Row Style)
+    let calendarDayGridMeta = { startDate: null, totalDays: 0, todayKey: "", laneCount: 7 };
+
+    function getCalendarVisibleBounds() {
+      const headerEl = document.querySelector("header");
+      const footerEl = document.getElementById("appBottomFooter") || document.getElementById("calendarFooter");
+      const rawHeaderBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 0;
+      const headerBottom = rawHeaderBottom > 0 ? rawHeaderBottom : 97;
+      const footerRect = footerEl ? footerEl.getBoundingClientRect() : null;
+      const footerTop = (
+        footerRect &&
+        footerRect.height > 0 &&
+        footerRect.top > headerBottom &&
+        footerRect.bottom <= window.innerHeight + 4
+      )
+        ? footerRect.top
+        : (window.innerHeight - 103);
+      const footerHeight = Math.max(0, window.innerHeight - footerTop);
+      return {
+        headerBottom,
+        footerTop,
+        footerHeight,
+        visibleCenterY: (headerBottom + footerTop) / 2
+      };
+    }
+
+    function applyCalendarMainSnapMetrics() {
+      const mainEl = document.querySelector("main");
+      if (!mainEl) return;
+      if (currentView !== "calendar") {
+        mainEl.classList.remove("cal-scroll-active");
+        mainEl.style.scrollSnapType = "";
+        mainEl.style.scrollPaddingTop = "";
+        mainEl.style.scrollPaddingBottom = "";
+        return;
+      }
+      const { headerBottom, footerHeight } = getCalendarVisibleBounds();
+      mainEl.classList.add("cal-scroll-active");
+      mainEl.style.scrollSnapType = "y mandatory";
+      mainEl.style.scrollPaddingTop = `${Math.round(headerBottom)}px`;
+      mainEl.style.scrollPaddingBottom = `${Math.round(footerHeight)}px`;
+    }
+
+    function applyCalendarDayBadgeVisual(cell, isSelected) {
+      if (!cell) return;
+      const isToday = cell.dataset.calToday === "1";
+      const isPast = cell.dataset.calPast === "1";
+      const isFirstOfMonth = cell.dataset.calFirst === "1";
+
+      cell.className = isSelected
+        ? "cal-day-badge group p-[3px] rounded-2xl border border-[#3f3f3f] bg-[#525252] flex flex-col items-center cursor-pointer select-none focus:outline-none"
+        : "cal-day-badge group p-[3px] rounded-2xl border border-transparent bg-transparent flex flex-col items-center cursor-pointer select-none focus:outline-none";
+
+      if (isSelected) {
+        cell.setAttribute("aria-current", "date");
+      } else {
+        cell.removeAttribute("aria-current");
+      }
+
+      const weekdayEl = cell.querySelector("[data-cal-weekday]");
+      if (weekdayEl) {
+        const weekdayColor = isSelected ? "text-white" : (isPast ? "text-[#9e9e9e]" : "text-[#5d403b]");
+        weekdayEl.className = `w-full px-1 text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] text-center ${weekdayColor}`;
+      }
+
+      const boxEl = cell.querySelector("[data-cal-box]");
+      if (boxEl) {
+        const boxStateClass = isSelected
+          ? "bg-[#f5f4f4] border border-transparent shadow-sm"
+          : "bg-[#f5f4f4] border border-[#e3e1e1] shadow-xs group-hover:border-[#d5d3d2]";
+        boxEl.className = `cal-day-inner flex flex-col items-center justify-center rounded-xl overflow-hidden ${boxStateClass} group-active:scale-95 transition-all`;
+      }
+
+      const numEl = cell.querySelector("[data-cal-num]");
+      if (numEl) {
+        const pillWidthClass = isFirstOfMonth ? "px-1.5 min-w-11" : "w-11";
+        const numSize = isFirstOfMonth ? "text-xs" : "text-sm";
+        if (isToday) {
+          numEl.className = `${pillWidthClass} h-[20px] rounded-full bg-[#b80000] text-white shadow-xs flex items-center justify-center ${numSize} font-bold leading-none text-center select-none`;
+        } else {
+          const dateTextColor = isSelected
+            ? "text-[#b80000]"
+            : (isPast ? "text-[#9e9e9e]" : "text-[#1b1c1c]");
+          numEl.className = `${pillWidthClass} h-[20px] flex items-center justify-center ${numSize} font-bold leading-none ${dateTextColor} text-center select-none`;
+        }
+      }
+    }
+
+    function updateCalendarSelectedDay(nextKey) {
+      const prevKey = calendarSelectedDateKey;
+      if (prevKey && prevKey !== nextKey) {
+        applyCalendarDayBadgeVisual(document.getElementById(`cal_day_${prevKey}`), false);
+      }
+      calendarSelectedDateKey = nextKey;
+      const nextEl = nextKey ? document.getElementById(`cal_day_${nextKey}`) : null;
+      if (nextEl) {
+        applyCalendarDayBadgeVisual(nextEl, true);
+      }
+    }
+
+    function applyCalendarStripVisual(strip, isSelected) {
+      if (!strip) return;
+      strip.className = isSelected
+        ? "cal-strip-pill group w-full h-full px-[1px] py-[3px] rounded-2xl border border-[#3f3f3f] bg-[#525252] flex flex-col items-center cursor-pointer select-none transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000]"
+        : "cal-strip-pill group w-full h-full px-[1px] py-[3px] rounded-2xl border border-transparent bg-transparent flex flex-col items-center cursor-pointer select-none transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000]";
+
+      const custEl = strip.querySelector("[data-strip-cust]");
+      if (custEl) {
+        custEl.className = `w-full px-[1px] text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] truncate text-center ${isSelected ? "text-white" : "text-[#5d403b]"}`;
+      }
+
+      const bodyEl = strip.querySelector("[data-strip-body]");
+      if (bodyEl) {
+        bodyEl.className = isSelected
+          ? "w-full flex-1 rounded-xl bg-[#eae8e8] border border-transparent shadow-sm pt-[3px] pb-1 px-[2px] flex flex-col items-center justify-start transition-colors"
+          : "w-full flex-1 rounded-xl bg-[#eae8e8] border border-[#dad8d8] group-hover:border-[#c8c5c5] shadow-xs pt-[3px] pb-1 px-[2px] flex flex-col items-center justify-start transition-colors";
+      }
+    }
+
+    function updateCalendarSelectedStrip(nextEventId) {
+      const strips = document.querySelectorAll("#calendarRollingGrid [data-event-id]");
+      strips.forEach(strip => {
+        applyCalendarStripVisual(strip, Boolean(nextEventId && strip.dataset.eventId === nextEventId));
+      });
+    }
+
+    // Render Vertical Date Strip + Parallel Vertical Event Strips
     function renderCalendarView() {
       const container = document.getElementById("calendarRollingGrid");
       if (!container) return;
       container.innerHTML = "";
 
-      const { today, todayKey, startDate, totalRows, startKey, endKey } = getRollingDateRange();
+      const { today, todayKey, startDate, totalDays, startKey, endKey } = getRollingDateRange();
       const devicesList = (globalStore && Array.isArray(globalStore.devices)) ? globalStore.devices : [];
       const allDeviceIdSet = new Set(devicesList.map(d => d && d.id).filter(Boolean));
       const lzAllIds = new Set();
@@ -3892,183 +4960,331 @@
         return { outCount: typeOutCount, officeCount: typeOfficeCount };
       };
 
-      const activeEvent = calendarSelectedEventId ? findEventById(globalStore, calendarSelectedEventId) : null;
       const outSetsByDay = buildCalendarOutSetsByDay(globalStore, startKey, endKey, todayKey, allDeviceIdSet);
 
-      for (let row = 0; row < totalRows; row++) {
-        for (let col = 0; col < CALENDAR_COLS; col++) {
-          const dayOffset = (row * CALENDAR_COLS) + col;
-          const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + dayOffset);
-          const isToday = isSameDate(cellDate, today);
-          const dateKey = formatDateInputValue(cellDate);
+      const allEvents = (globalStore && Array.isArray(globalStore.events)) ? globalStore.events.slice() : [];
+      const overdueEventSet = getCalendarOverdueEventSet(globalStore, allEvents, todayKey, todayKey);
+      const sortedEvents = allEvents
+        .filter(ev => ev && ev.out_date && ev.due_date && ev.due_date >= ev.out_date)
+        .sort((a, b) => compareCalendarEventsStripOrder(globalStore, a, b, overdueEventSet));
+      const { placed, usedLanes } = assignCalendarEventLanes(sortedEvents, startDate, totalDays);
+      const laneCount = Math.max(7, usedLanes);
 
-          const outSet = outSetsByDay.get(dateKey);
-          const totalOutCount = outSet ? outSet.size : 0;
-          const isPastDate = cellDate.getTime() < today.getTime();
-          const isSettledPastLook = isPastDate && totalOutCount === 0;
-          const isSelectedDay = calendarSelectedDateKey === dateKey;
-          const isEventDay = Boolean(
-            activeEvent && activeEvent.out_date && activeEvent.due_date &&
-            activeEvent.out_date <= dateKey && dateKey <= activeEvent.due_date
-          );
-
-          const lzInfo = getTypeDayInfo(outSet, lzAllIds, lzActiveIds);
-          const llInfo = getTypeDayInfo(outSet, llAllIds, llActiveIds);
-          const lzGrey = isSettledPastLook || (lzInfo.outCount === 0 && lzInfo.officeCount === 0);
-          const llGrey = isSettledPastLook || (llInfo.outCount === 0 && llInfo.officeCount === 0);
-          const lzSeg = getMergedSegmentCounts(lzInfo.outCount, lzInfo.officeCount);
-          const llSeg = getMergedSegmentCounts(llInfo.outCount, llInfo.officeCount);
-
-          // All days stay touchable; tapping toggles single-day selection on Calendar without leaving Calendar
-          const cell = document.createElement("button");
-          cell.type = "button";
-          cell.onclick = () => handleCalendarDayClick(cellDate, dateKey);
-          cell.id = `cal_day_${dateKey}`;
-          cell.dataset.calDate = dateKey;
-          cell.className = "relative group w-full h-[58px] cursor-pointer select-none focus:outline-none";
-
-          let haloHtml = "";
-          if (isEventDay) {
-            const prevKey = addDaysToDateKey(dateKey, -1);
-            const nextKey = addDaysToDateKey(dateKey, 1);
-            const hasPrevSameRow = col > 0 && Boolean(prevKey && activeEvent.out_date <= prevKey && prevKey <= activeEvent.due_date);
-            const hasNextSameRow = col < (CALENDAR_COLS - 1) && Boolean(nextKey && activeEvent.out_date <= nextKey && nextKey <= activeEvent.due_date);
-            haloHtml = buildEventHaloHtml(hasPrevSameRow, hasNextSameRow);
-          }
-
-          let innerCardClass = "";
-          if (isSettledPastLook) {
-            const pastBorderClass = isSelectedDay ? "border-[6px] border-[#b80000]" : "border-2 border-dashed border-[#9e9e9e]";
-            innerCardClass = `relative z-10 flex flex-col items-center justify-center w-full h-full rounded-2xl overflow-hidden bg-[#fbf9f9] ${pastBorderClass} text-[#9e9e9e] hover:bg-[#f0efef] group-active:scale-95 transition-all`;
-          } else {
-            const isEvenMonth = cellDate.getMonth() % 2 === 0;
-            const bgClass = isEvenMonth ? "bg-[#f5f4f4]" : "bg-[#eae8e8]";
-            const borderClass = isSelectedDay
-              ? "border-[6px] border-[#b80000]"
-              : (isEvenMonth ? "border border-[#e3e1e1]" : "border border-[#dad8d8]");
-            innerCardClass = `relative z-10 flex flex-col items-center justify-center w-full h-full rounded-2xl overflow-hidden ${borderClass} ${bgClass} shadow-xs group-active:scale-95 transition-all`;
-          }
-
-          // Date formatting: first of month carries month number in mm/dd format (e.g. "11/01"), other dates use 2-digit day (e.g. "03")
-          const isFirstOfMonth = (cellDate.getDate() === 1);
-          const dPad = cellDate.getDate() < 10 ? `0${cellDate.getDate()}` : `${cellDate.getDate()}`;
-          let dateDisplay = dPad;
-          let pillWidthClass = "w-11";
-
-          if (isFirstOfMonth) {
-            const m = cellDate.getMonth() + 1;
-            const mPad = m < 10 ? `0${m}` : `${m}`;
-            dateDisplay = `${mPad}/${dPad}`;
-            pillWidthClass = "px-1.5 min-w-11";
-          }
-
-          // Upper Row: Date display (capsule pill matching status bar width, widened if first of month; red pill stays anchored on today)
-          const dateTextColor = isSettledPastLook ? "text-[#9e9e9e]" : "text-[#1b1c1c]";
-          let datePillClass = `${pillWidthClass} h-[22px] flex items-center justify-center text-sm font-bold leading-none ${dateTextColor} text-center select-none`;
-          if (isToday) {
-            datePillClass = `${pillWidthClass} h-[22px] rounded-full bg-[#b80000] text-white shadow-xs flex items-center justify-center text-sm font-bold leading-none text-center select-none`;
-          }
-
-          cell.innerHTML = `
-            ${haloHtml}
-            <div class="${innerCardClass}">
-              <!-- Upper Row: Date Number (Bold, mm/dd on 1st of month, pill-shaped red highlight) -->
-              <div class="flex items-center justify-center w-full h-[22px]">
-                <span class="${datePillClass}">
-                  ${dateDisplay}
-                </span>
-              </div>
-
-              <!-- Bottom Row: Dual Stacked Status Pills (Upper = LZ, Lower = LL) -->
-              <div class="flex flex-col items-center justify-center w-full mt-1 gap-[2px]">
-                ${renderSegmentedBarHtml(lzSeg.yellowSegments, lzSeg.greenSegments, lzGrey, "h-1.5")}
-                ${renderSegmentedBarHtml(llSeg.yellowSegments, llSeg.greenSegments, llGrey, "h-1.5")}
-              </div>
-            </div>
-          `;
-
-          container.appendChild(cell);
-        }
+      calendarDayGridMeta = { startDate, totalDays, todayKey, laneCount };
+      if (!calendarSelectedDateKey) {
+        calendarSelectedDateKey = formatDateInputValue(selectedDate);
       }
+
+      container.style.gridTemplateColumns = `80px repeat(${laneCount}, minmax(0, 1fr))`;
+      container.style.columnGap = laneCount >= 7 ? "2px" : "4px";
+      container.style.rowGap = "6px";
+      container.style.gridAutoRows = "26px 48px";
+
+      const frag = document.createDocumentFragment();
+
+      for (let dayIdx = 0; dayIdx < totalDays; dayIdx++) {
+        const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + dayIdx);
+        const isToday = isSameDate(cellDate, today);
+        const dateKey = formatDateInputValue(cellDate);
+        const dayName = DAY_NAMES[(cellDate.getDay() + 6) % 7];
+
+        const outSet = outSetsByDay.get(dateKey);
+        const totalOutCount = outSet ? outSet.size : 0;
+        const isPastDate = cellDate.getTime() < today.getTime();
+        const isSettledPastLook = isPastDate && totalOutCount === 0;
+        const isSelectedDay = calendarSelectedDateKey === dateKey;
+        const isFirstOfMonth = (cellDate.getDate() === 1);
+
+        const lzInfo = getTypeDayInfo(outSet, lzAllIds, lzActiveIds);
+        const llInfo = getTypeDayInfo(outSet, llAllIds, llActiveIds);
+        const lzGrey = isSettledPastLook || (lzInfo.outCount === 0 && lzInfo.officeCount === 0);
+        const llGrey = isSettledPastLook || (llInfo.outCount === 0 && llInfo.officeCount === 0);
+        const lzSeg = getMergedSegmentCounts(lzInfo.outCount, lzInfo.officeCount);
+        const llSeg = getMergedSegmentCounts(llInfo.outCount, llInfo.officeCount);
+
+        const dayGridRowSpan = `${dayIdx * 2 + 1} / ${dayIdx * 2 + 3}`;
+
+        if (isToday) {
+          const todayGuide = document.createElement("div");
+          todayGuide.setAttribute("aria-hidden", "true");
+          todayGuide.style.gridColumn = `2 / ${laneCount + 2}`;
+          todayGuide.style.gridRow = dayGridRowSpan;
+          todayGuide.className = "cal-row-guide border border-[#e3e1e1]/70 bg-[#f5f4f4]/60";
+          frag.appendChild(todayGuide);
+        }
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.onclick = () => handleCalendarDayClick(cellDate, dateKey);
+        cell.id = `cal_day_${dateKey}`;
+        cell.dataset.calDate = dateKey;
+        cell.dataset.calPast = isSettledPastLook ? "1" : "0";
+        cell.dataset.calToday = isToday ? "1" : "0";
+        cell.dataset.calFirst = isFirstOfMonth ? "1" : "0";
+        cell.style.gridColumn = "1";
+        cell.style.gridRow = dayGridRowSpan;
+
+        const dPad = cellDate.getDate() < 10 ? `0${cellDate.getDate()}` : `${cellDate.getDate()}`;
+        const mPad = (cellDate.getMonth() + 1) < 10 ? `0${cellDate.getMonth() + 1}` : `${cellDate.getMonth() + 1}`;
+        const dateDisplay = isFirstOfMonth ? `${mPad}/${dPad}` : dPad;
+
+        cell.innerHTML = `
+          <span data-cal-weekday>${dayName}</span>
+          <div data-cal-box>
+            <div class="flex items-center justify-center w-full h-[20px]">
+              <span data-cal-num>${dateDisplay}</span>
+            </div>
+            <div class="flex flex-col items-center justify-center w-full mt-0.5 gap-[2px]">
+              ${renderSegmentedBarHtml(lzSeg.yellowSegments, lzSeg.greenSegments, lzGrey, "h-1.5")}
+              ${renderSegmentedBarHtml(llSeg.yellowSegments, llSeg.greenSegments, llGrey, "h-1.5")}
+            </div>
+          </div>
+        `;
+        applyCalendarDayBadgeVisual(cell, isSelectedDay);
+        frag.appendChild(cell);
+      }
+
+      placed.forEach(({ ev, laneIdx, startSlot, endSlot }) => {
+        const deviceCount = getBookingsForEvent(globalStore, ev.id).length;
+        const plannedCount = getEventPlannedCount(ev);
+        const actualLabel = formatTwoDigits(deviceCount);
+        const plannedLabel = formatTwoDigits(plannedCount);
+        const isSelectedEvent = calendarSelectedEventId === ev.id;
+        const custName = getEventCustomerName(globalStore, ev);
+        const custShort = getEventCustomerShortLabel(globalStore, ev);
+        const titleLabel = custName ? `${custName} • ${ev.name}` : ev.name;
+
+        const strip = document.createElement("button");
+        strip.type = "button";
+        strip.id = `cal_strip_${ev.id}`;
+        strip.dataset.eventId = ev.id;
+        strip.title = `${titleLabel} (${actualLabel}/${plannedLabel})`;
+        strip.setAttribute("aria-label", `${titleLabel}, ${actualLabel} of ${plannedLabel} devices, ${ev.out_date} to ${ev.due_date}`);
+        strip.onclick = () => handleCalendarEventChipClick(ev.id);
+        strip.style.gridColumn = `${laneIdx + 2}`;
+        strip.style.gridRow = `${startSlot + 1} / ${endSlot + 2}`;
+        strip.innerHTML = `
+          <span data-strip-cust>${custShort ? escapeHtml(custShort) : "&nbsp;"}</span>
+          <div data-strip-body>
+            <div class="w-full flex flex-col items-center justify-center px-0.5 py-1 rounded-[10px] bg-white text-[#b80000] shadow-xs tabular-nums">
+              <span class="text-xs font-bold leading-none">${actualLabel}</span>
+              <span aria-hidden="true" class="w-4 h-[1px] bg-[#dad8d8] my-[2px]"></span>
+              <span class="text-xs font-bold leading-none">${plannedLabel}</span>
+            </div>
+          </div>
+        `;
+        applyCalendarStripVisual(strip, isSelectedEvent);
+        frag.appendChild(strip);
+      });
+
+      container.appendChild(frag);
     }
 
-    const CALENDAR_TARGET_VISIBLE_ROW = 4;
     let calScrollRaf = null;
     let suppressCalScrollSync = false;
+    let calendarStartupLocked = true;
+    let calProgrammaticTimer = null;
+    let calProgrammaticTargetTop = null;
+    let calSnapSettleTimer = null;
 
     function scrollCalendarToDate(targetDate, smooth = false) {
       if (!targetDate) targetDate = selectedDate;
       const mainEl = document.querySelector("main");
-      const dateKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
+      const dateKey = formatDateInputValue(targetDate);
       const targetTile = document.getElementById(`cal_day_${dateKey}`);
       if (!mainEl || !targetTile) return;
 
       const tileRect = targetTile.getBoundingClientRect();
-      const headerEl = document.querySelector("header");
-      const rawHeaderBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 0;
-      const headerBottom = rawHeaderBottom > 0 ? rawHeaderBottom : 97;
+      const { visibleCenterY } = getCalendarVisibleBounds();
+      const tileCenterY = tileRect.top + (tileRect.height / 2);
+      const nextScrollTop = Math.max(0, mainEl.scrollTop + (tileCenterY - visibleCenterY));
 
-      const gridEl = document.getElementById("calendarRollingGrid");
-      const computedStyle = gridEl && window.getComputedStyle ? window.getComputedStyle(gridEl) : null;
-      const rowGap = computedStyle ? (parseFloat(computedStyle.rowGap) || 10) : 10;
-      const rowHeight = targetTile.offsetHeight || 58;
-      const rowStride = rowHeight + rowGap;
-
-      // Keep 13px clearance under header (matching 110px padding on 97px header), then place target on row 4
-      const desiredViewportTop = headerBottom + 13 + ((CALENDAR_TARGET_VISIBLE_ROW - 1) * rowStride);
-      const nextScrollTop = Math.max(0, mainEl.scrollTop + (tileRect.top - desiredViewportTop));
-
-      if (calScrollRaf) {
-        cancelAnimationFrame(calScrollRaf);
-        calScrollRaf = null;
+      if (calProgrammaticTimer) {
+        clearTimeout(calProgrammaticTimer);
+        calProgrammaticTimer = null;
       }
+      calProgrammaticTargetTop = null;
       suppressCalScrollSync = true;
-      if (typeof mainEl.scrollTo === "function") {
+      const alreadyAtTarget = Math.abs((mainEl.scrollTop || 0) - nextScrollTop) < 1;
+
+      if (smooth && !alreadyAtTarget && typeof mainEl.scrollTo === "function") {
+        calProgrammaticTargetTop = nextScrollTop;
         mainEl.scrollTo({
           top: nextScrollTop,
-          behavior: smooth ? "smooth" : "auto"
+          behavior: "smooth"
         });
-      } else {
-        mainEl.scrollTop = nextScrollTop;
-      }
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+        calProgrammaticTimer = setTimeout(() => {
           suppressCalScrollSync = false;
+          calProgrammaticTimer = null;
+          calProgrammaticTargetTop = null;
+        }, 750);
+      } else {
+        const prevSnap = mainEl.style.scrollSnapType;
+        mainEl.style.scrollSnapType = "none";
+        mainEl.scrollTop = nextScrollTop;
+        void mainEl.offsetHeight;
+        mainEl.style.scrollSnapType = prevSnap;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            suppressCalScrollSync = false;
+          });
         });
-      });
+      }
+    }
+
+    function syncCalendarCenterFromScroll() {
+      if (currentView !== "calendar" || suppressCalScrollSync || calendarStartupLocked) return;
+      const mainEl = document.querySelector("main");
+      const gridEl = document.getElementById("calendarRollingGrid");
+      if (!mainEl || !gridEl || !calendarDayGridMeta.startDate || !calendarDayGridMeta.totalDays) return;
+
+      const { visibleCenterY } = getCalendarVisibleBounds();
+      const startKey = formatDateInputValue(calendarDayGridMeta.startDate);
+      const firstBadge = document.getElementById(`cal_day_${startKey}`);
+      if (!firstBadge) return;
+
+      const computedStyle = window.getComputedStyle ? window.getComputedStyle(gridEl) : null;
+      const rowGap = computedStyle ? (parseFloat(computedStyle.rowGap) || 6) : 6;
+      const rowHeight = firstBadge.offsetHeight || 80;
+      const rowStride = rowHeight + rowGap;
+
+      const firstRect = firstBadge.getBoundingClientRect();
+      const firstCenterY = firstRect.top + (firstRect.height / 2);
+      const approxIdx = Math.round((visibleCenterY - firstCenterY) / rowStride);
+      const clampedIdx = Math.max(0, Math.min(calendarDayGridMeta.totalDays - 1, approxIdx));
+
+      const closestKey = addDaysToDateKey(startKey, clampedIdx);
+      if (!closestKey || closestKey === calendarSelectedDateKey) return;
+
+      const parsed = parseDateKey(closestKey);
+      if (!parsed) return;
+
+      selectedDate = parsed;
+      updateCalendarSelectedDay(closestKey);
+      renderHeaderCalendarBadge(parsed.getFullYear(), parsed.getMonth());
+      if (calendarSelectedEventId) {
+        const activeEv = findEventById(globalStore, calendarSelectedEventId);
+        if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > closestKey || closestKey > activeEv.due_date) {
+          calendarSelectedEventId = null;
+          updateCalendarSelectedStrip(null);
+        }
+      }
+      renderCalendarEventFooter("preserve");
+      updateTimelineFooter({ skipScroll: true });
     }
 
     function setupCalendarScrollListener() {
       const mainEl = document.querySelector("main");
       if (!mainEl) return;
+
+      const releaseSuppression = () => {
+        calendarStartupLocked = false;
+        if (calProgrammaticTimer) {
+          clearTimeout(calProgrammaticTimer);
+          calProgrammaticTimer = null;
+        }
+        calProgrammaticTargetTop = null;
+        suppressCalScrollSync = false;
+      };
+
+      mainEl.addEventListener("pointerdown", () => {
+        if (currentView === "calendar") releaseSuppression();
+      }, { passive: true });
+      mainEl.addEventListener("touchstart", () => {
+        if (currentView === "calendar") releaseSuppression();
+      }, { passive: true });
+      mainEl.addEventListener("wheel", () => {
+        if (currentView === "calendar") releaseSuppression();
+      }, { passive: true });
+      mainEl.addEventListener("keydown", () => {
+        if (currentView === "calendar") releaseSuppression();
+      }, { passive: true });
+
+      const supportsScrollEnd = "onscrollend" in window;
+
       mainEl.addEventListener("scroll", () => {
-        if (currentView !== "calendar" || suppressCalScrollSync) return;
-        if (calScrollRaf) cancelAnimationFrame(calScrollRaf);
-        calScrollRaf = requestAnimationFrame(() => {
-          const mainRect = mainEl.getBoundingClientRect();
-          const centerY = mainRect.top + (mainRect.height / 2);
-          const centerX = mainRect.left + (mainRect.width / 2);
-          const centerEl = document.elementFromPoint(centerX, centerY) ||
-                           document.elementFromPoint(centerX - 24, centerY) ||
-                           document.elementFromPoint(centerX + 24, centerY);
-          const tile = centerEl ? centerEl.closest("[data-cal-date]") : null;
-          if (tile && tile.dataset.calDate) {
-            const parts = tile.dataset.calDate.split("-");
-            const y = parseInt(parts[0], 10);
-            const m = parseInt(parts[1], 10) - 1;
-            if (currentView === "calendar") {
-              renderHeaderCalendarBadge(y, m);
-            }
+        if (currentView !== "calendar" || suppressCalScrollSync || calendarStartupLocked) return;
+        if (!calScrollRaf) {
+          calScrollRaf = requestAnimationFrame(() => {
+            calScrollRaf = null;
+            syncCalendarCenterFromScroll();
+          });
+        }
+        if (!supportsScrollEnd) {
+          if (calSnapSettleTimer) clearTimeout(calSnapSettleTimer);
+          calSnapSettleTimer = setTimeout(syncCalendarCenterFromScroll, 110);
+        }
+      }, { passive: true });
+
+      if (supportsScrollEnd) {
+        mainEl.addEventListener("scrollend", () => {
+          if (currentView !== "calendar" || calendarStartupLocked) return;
+          if (
+            calProgrammaticTimer &&
+            calProgrammaticTargetTop !== null &&
+            Math.abs((mainEl.scrollTop || 0) - calProgrammaticTargetTop) > 4
+          ) {
+            return;
+          }
+          releaseSuppression();
+          syncCalendarCenterFromScroll();
+        }, { passive: true });
+      }
+
+      const recenterIfCalendar = () => {
+        if (currentView === "calendar") {
+          applyCalendarMainSnapMetrics();
+          scrollCalendarToDate(selectedDate, false);
+        }
+      };
+
+      window.addEventListener("resize", recenterIfCalendar, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => {
+          if (calendarStartupLocked && currentView === "calendar") {
+            recenterIfCalendar();
           }
         });
-      }, { passive: true });
+        ro.observe(mainEl);
+      }
+
+      const stabilizeStartupCalendar = () => {
+        if (calendarStartupLocked) {
+          recenterIfCalendar();
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              calendarStartupLocked = false;
+            });
+          });
+        }
+      };
+
+      if (document.readyState === "complete") {
+        stabilizeStartupCalendar();
+      } else {
+        document.addEventListener("DOMContentLoaded", () => {
+          if (calendarStartupLocked) recenterIfCalendar();
+        }, { once: true });
+        window.addEventListener("load", stabilizeStartupCalendar, { once: true });
+        setTimeout(() => {
+          if (calendarStartupLocked) recenterIfCalendar();
+        }, 150);
+        setTimeout(stabilizeStartupCalendar, 600);
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (calendarStartupLocked) recenterIfCalendar();
+        });
+      }
     }
 
     // Startup Initialization
     setupCalendarScrollListener();
     setupTimelineScrollListener();
+    setupCalendarEventsHintListeners();
     updateTimelineFooter();
-    switchView("grid");
+    switchView("calendar");
 
     // Service Worker Registration
     if ('serviceWorker' in navigator) {
