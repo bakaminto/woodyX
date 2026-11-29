@@ -103,37 +103,96 @@
       box-sizing: border-box;
     }
 
-    .cal-vertical-grid {
-      display: grid;
-      row-gap: 6px;
-      column-gap: 4px;
-      grid-auto-rows: 26px 48px;
-      align-items: stretch;
-      width: 100%;
+    #viewCalendar {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
     }
 
-    .cal-day-badge {
+    #viewCalendar.hidden {
+      display: none;
+    }
+
+    #calendarHorizontalScroller {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      flex: 1 0 auto;
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: visible;
+      overscroll-behavior-x: contain;
+      touch-action: manipulation;
+      scroll-snap-type: x mandatory;
+    }
+
+    .cal-day-spacer {
+      flex: 0 0 auto;
+      width: calc(50% - 38px);
+      pointer-events: none;
+      box-sizing: border-box;
+    }
+
+    .cal-horizontal-stage {
+      position: relative;
+      flex: 0 0 auto;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-sizing: border-box;
+    }
+
+    .cal-day-backdrop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      gap: 2px;
+      z-index: 0;
+    }
+
+    .cal-day-col {
+      flex: 0 0 72px;
       width: 72px;
-      height: 80px;
-      min-width: 0;
-      justify-self: start;
+      height: 100%;
       scroll-snap-align: center;
       box-sizing: border-box;
+      cursor: pointer;
     }
 
-    .cal-day-inner {
-      width: 64px;
-      height: 58px;
+    .cal-lanes-stack {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      padding: 8px 0 8px;
+      pointer-events: none;
       box-sizing: border-box;
+    }
+
+    .cal-lane-row {
+      position: relative;
+      width: 100%;
+      height: 62px;
+      flex: 0 0 auto;
+      pointer-events: none;
     }
 
     .cal-strip-pill {
-      min-width: 0;
+      position: absolute;
+      top: 0;
+      bottom: 0;
       z-index: 10;
+      pointer-events: auto;
       box-sizing: border-box;
     }
 
     main.cal-scroll-active {
+      display: flex;
+      flex-direction: column;
       overscroll-behavior-y: contain;
       touch-action: manipulation;
     }
@@ -263,9 +322,13 @@
       </div>
     </section>
 
-    <!-- VIEW 1C: CALENDAR VIEW (VERTICAL DATE STRIP + PARALLEL EVENT LANES) -->
-    <section id="viewCalendar" class="block pb-[calc(106px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
-      <div class="cal-vertical-grid" id="calendarRollingGrid"></div>
+    <!-- VIEW 1C: CALENDAR VIEW (HORIZONTAL TIMELINE + BOTTOM-UP EVENT LANES) -->
+    <section id="viewCalendar" class="pb-[calc(210px+env(safe-area-inset-bottom,0px))] max-w-md mx-auto w-full">
+      <div id="calendarHorizontalScroller" tabindex="0" role="region" aria-label="Event calendar timeline" class="no-scrollbar focus:outline-none">
+        <div class="cal-day-spacer" aria-hidden="true"></div>
+        <div id="calendarRollingGrid" class="cal-horizontal-stage"></div>
+        <div class="cal-day-spacer" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- VIEW 2: DEVICE DETAIL -->
@@ -362,7 +425,7 @@
   <footer id="appBottomFooter"
     class="fixed bottom-0 inset-x-0 z-40 bg-[#fbf9f9] border-t border-[#e9e8e7] px-3 pt-1 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-lg select-none">
     <div class="max-w-md mx-auto flex flex-col gap-1.5">
-      <!-- Top Row (Grid) / Single Row (Calendar): Horizontal Event Carousel -->
+      <!-- Top Row (Grid & Calendar): Horizontal Event Carousel -->
       <div id="calendarFooter" class="relative">
         <div id="calendarEventsTrack" role="region" aria-label="Events timeline"
           class="relative h-[88px] flex items-center gap-2.5 overflow-x-auto no-scrollbar px-0.5"></div>
@@ -380,7 +443,7 @@
         </div>
       </div>
 
-      <!-- Bottom Row (Grid & List): Horizontal Day Carousel -->
+      <!-- Bottom Row (Grid, Calendar & List): Horizontal Day Carousel -->
       <div id="timelineFooter" class="hidden">
         <div id="timelineFooterInner">
           <!-- Scrollable center-snapped day badges matching Calendar event badge frame -->
@@ -601,7 +664,7 @@
         the offline cache.
       ======================================================================
     */
-    const APP_VERSION = "X002";
+    const APP_VERSION = "X003";
     <!-- antigravity sync test -->
 
     const CUSTOMER_PLACEHOLDER_NAME = "<change customer name>";
@@ -1278,7 +1341,7 @@
       const prevView = currentView;
       currentView = viewName;
 
-      // Handle footer visibility: Events (Grid/Calendar) + Days (Grid/List), hidden on Detail/Setup
+      // Handle footer visibility: Events (Grid/Calendar) + Days (Grid/Calendar/List), hidden on Detail/Setup
       const appBottomFooter = document.getElementById("appBottomFooter");
       const timelineFooter = document.getElementById("timelineFooter");
       const timelineFooterInner = document.getElementById("timelineFooterInner");
@@ -1292,11 +1355,12 @@
         calendarFooter.classList.toggle("hidden", !showEventsRow);
       }
       if (timelineFooter) {
-        const showDaysRow = (viewName === "grid" || viewName === "list");
+        const showDaysRow = (viewName === "grid" || viewName === "list" || viewName === "calendar");
+        const isDualCarousel = (viewName === "grid" || viewName === "calendar");
         timelineFooter.classList.toggle("hidden", !showDaysRow);
-        timelineFooter.classList.toggle("border-t", viewName === "grid");
-        timelineFooter.classList.toggle("border-[#e9e8e7]", viewName === "grid");
-        timelineFooter.classList.toggle("pt-1.5", viewName === "grid");
+        timelineFooter.classList.toggle("border-t", isDualCarousel);
+        timelineFooter.classList.toggle("border-[#e9e8e7]", isDualCarousel);
+        timelineFooter.classList.toggle("pt-1.5", isDualCarousel);
         if (showDaysRow && timelineFooterInner) {
           timelineFooterInner.classList.remove("invisible", "pointer-events-none");
         }
@@ -1383,11 +1447,16 @@
           applyCalendarMainSnapMetrics();
           renderCalendarView();
           renderCalendarEventFooter(evScrollMode);
+          updateTimelineFooter({ skipScroll: true });
           scrollCalendarToDate(selectedDate, false);
+          scrollTimelineToDate(selectedDate, false);
+          if (mainEl) mainEl.scrollTop = mainEl.scrollHeight;
           requestAnimationFrame(() => {
             applyCalendarMainSnapMetrics();
             renderCalendarEventFooter(evScrollMode);
             scrollCalendarToDate(selectedDate, false);
+            scrollTimelineToDate(selectedDate, false);
+            if (mainEl) mainEl.scrollTop = mainEl.scrollHeight;
           });
         }
       } else if (viewName === "detail") {
@@ -3992,6 +4061,7 @@
 
     function handleMonthBadgeClick() {
       calendarStartupLocked = false;
+      timelineStartupLocked = false;
       if (currentView === "calendar") {
         const today = getTodayAnchor();
         const todayKey = formatDateInputValue(today);
@@ -4005,32 +4075,37 @@
         renderCalendarEventFooter("preserve");
         updateTimelineFooter({ skipScroll: true });
         scrollCalendarToDate(today, true);
+        scrollTimelineToDate(today, true);
       } else {
-        const footer = document.getElementById("timelineFooter");
-        if (footer) footer.classList.add("hidden");
         switchView("calendar");
       }
     }
 
     function handleCalendarDayClick(cellDate, dateKey) {
-      calendarStartupLocked = false;
-      selectedDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
-      if (calendarSelectedEventId) {
-        const activeEv = findEventById(globalStore, calendarSelectedEventId);
-        if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > dateKey || dateKey > activeEv.due_date) {
-          calendarSelectedEventId = null;
-          updateCalendarSelectedStrip(null);
-        }
+      selectDay(cellDate, true);
+    }
+
+    function ensureCalendarStripVerticallyInView(evId) {
+      if (currentView !== "calendar" || !evId) return;
+      const mainEl = document.querySelector("main");
+      const stripEl = document.getElementById(`cal_strip_${evId}`);
+      if (!mainEl || !stripEl || mainEl.scrollHeight <= mainEl.clientHeight + 2) return;
+      const { headerBottom, footerTop } = getCalendarVisibleBounds();
+      const stripRect = stripEl.getBoundingClientRect();
+      const topLimit = headerBottom + 8;
+      const bottomLimit = footerTop - 8;
+      if (stripRect.top < topLimit) {
+        const targetTop = Math.max(0, mainEl.scrollTop - (topLimit - stripRect.top));
+        mainEl.scrollTo({ top: targetTop, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      } else if (stripRect.bottom > bottomLimit) {
+        const targetTop = Math.max(0, mainEl.scrollTop + (stripRect.bottom - bottomLimit));
+        mainEl.scrollTo({ top: targetTop, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       }
-      updateCalendarSelectedDay(dateKey);
-      renderHeaderCalendarBadge(cellDate.getFullYear(), cellDate.getMonth());
-      renderCalendarEventFooter("preserve");
-      updateTimelineFooter({ skipScroll: true });
-      scrollCalendarToDate(cellDate, true);
     }
 
     function handleCalendarEventChipClick(evId) {
       calendarStartupLocked = false;
+      timelineStartupLocked = false;
       if (calendarSelectedEventId === evId) {
         calendarSelectedEventId = null;
         if (currentView === "calendar") {
@@ -4061,6 +4136,7 @@
             renderHeaderCalendarBadge(outDt.getFullYear(), outDt.getMonth());
             updateTimelineFooter({ skipScroll: true });
             scrollCalendarToDate(outDt, true);
+            scrollTimelineToDate(outDt, true);
           } else {
             updateTimelineFooter({ smooth: true });
           }
@@ -4069,6 +4145,7 @@
 
       if (currentView === "calendar") {
         updateCalendarSelectedStrip(evId);
+        ensureCalendarStripVerticallyInView(evId);
       } else if (currentView === "grid") {
         renderGridView();
       }
@@ -4429,6 +4506,108 @@
       `;
     }
 
+    const CAL_DAY_WIDTH_PX = 72;
+    const CAL_DAY_GAP_PX = 2;
+    const CAL_DAY_STRIDE_PX = CAL_DAY_WIDTH_PX + CAL_DAY_GAP_PX;
+    const CAL_END_HALF_PX = 22;
+
+    function getCalendarSlotStartPx(slotIdx) {
+      const dayIdx = Math.floor(slotIdx / 2);
+      return dayIdx * CAL_DAY_STRIDE_PX + (slotIdx % 2 === 1 ? (CAL_END_HALF_PX + CAL_DAY_GAP_PX) : 0);
+    }
+
+    function getCalendarSlotEndPx(slotIdx) {
+      const dayIdx = Math.floor(slotIdx / 2);
+      return dayIdx * CAL_DAY_STRIDE_PX + (slotIdx % 2 === 1 ? CAL_DAY_WIDTH_PX : CAL_END_HALF_PX);
+    }
+
+    function prefersReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    let activeCalendarHorizontalDriver = null;
+
+    function scrollHorizontalContainerToTargetLeft(scrollerEl, targetLeft, smooth, state) {
+      if (!scrollerEl) return;
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+      state.targetLeft = null;
+      state.setSuppressed(true);
+
+      const maxScroll = Math.max(0, (scrollerEl.scrollWidth || 0) - (scrollerEl.clientWidth || 0));
+      const clampedTarget = Math.max(0, Math.min(maxScroll, targetLeft));
+      const alreadyAtTarget = Math.abs((scrollerEl.scrollLeft || 0) - clampedTarget) < 1;
+
+      if (smooth && !prefersReducedMotion() && !alreadyAtTarget && typeof scrollerEl.scrollTo === "function") {
+        state.targetLeft = clampedTarget;
+        scrollerEl.scrollTo({ left: clampedTarget, behavior: "smooth" });
+        state.timer = setTimeout(() => {
+          state.setSuppressed(false);
+          state.timer = null;
+          state.targetLeft = null;
+        }, 750);
+      } else {
+        const prevSnap = scrollerEl.style.scrollSnapType;
+        scrollerEl.style.scrollSnapType = "none";
+        scrollerEl.scrollLeft = clampedTarget;
+        void scrollerEl.offsetWidth;
+        scrollerEl.style.scrollSnapType = prevSnap;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            state.setSuppressed(false);
+          });
+        });
+      }
+    }
+
+    function mirrorCalendarPartnerScroll(driver) {
+      if (currentView !== "calendar") return;
+      const calEl = document.getElementById("calendarHorizontalScroller");
+      const tlEl = document.getElementById("timelineDaysContainer");
+      if (!calEl || !tlEl) return;
+      const source = driver === "calendar" ? calEl : tlEl;
+      const partner = driver === "calendar" ? tlEl : calEl;
+      if (driver === "calendar") {
+        suppressTimelineScrollSync = true;
+      } else {
+        suppressCalScrollSync = true;
+      }
+      if (partner.style.scrollSnapType !== "none") {
+        partner.style.scrollSnapType = "none";
+      }
+      const maxPartner = Math.max(0, (partner.scrollWidth || 0) - (partner.clientWidth || 0));
+      const mirroredLeft = Math.max(0, Math.min(maxPartner, source.scrollLeft || 0));
+      if (Math.abs((partner.scrollLeft || 0) - mirroredLeft) >= 0.5) {
+        partner.scrollLeft = mirroredLeft;
+      }
+    }
+
+    function releasePartnerSnapAndSync(driver) {
+      const calEl = document.getElementById("calendarHorizontalScroller");
+      const tlEl = document.getElementById("timelineDaysContainer");
+      const partner = driver === "calendar" ? tlEl : calEl;
+      if (currentView === "calendar") {
+        mirrorCalendarPartnerScroll(driver);
+      }
+      if (partner && partner.style.scrollSnapType === "none") {
+        partner.style.scrollSnapType = "";
+      }
+      if (activeCalendarHorizontalDriver === driver) {
+        activeCalendarHorizontalDriver = null;
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (driver === "calendar") {
+            if (activeCalendarHorizontalDriver !== "timeline") suppressTimelineScrollSync = false;
+          } else {
+            if (activeCalendarHorizontalDriver !== "calendar") suppressCalScrollSync = false;
+          }
+        });
+      });
+    }
+
     function scrollTimelineToDate(targetDate, smooth = false) {
       if (!targetDate) targetDate = selectedDate;
       const container = document.getElementById("timelineDaysContainer");
@@ -4437,34 +4616,13 @@
       if (!container || !chip || !container.clientWidth) return;
 
       const targetLeft = Math.max(0, chip.offsetLeft + (chip.offsetWidth / 2) - (container.clientWidth / 2));
-      if (timelineProgrammaticTimer) {
-        clearTimeout(timelineProgrammaticTimer);
-        timelineProgrammaticTimer = null;
-      }
-      timelineProgrammaticTargetLeft = null;
-      suppressTimelineScrollSync = true;
-      const alreadyAtTarget = Math.abs((container.scrollLeft || 0) - targetLeft) < 1;
-
-      if (smooth && !alreadyAtTarget && typeof container.scrollTo === "function") {
-        timelineProgrammaticTargetLeft = targetLeft;
-        container.scrollTo({ left: targetLeft, behavior: "smooth" });
-        timelineProgrammaticTimer = setTimeout(() => {
-          suppressTimelineScrollSync = false;
-          timelineProgrammaticTimer = null;
-          timelineProgrammaticTargetLeft = null;
-        }, 750);
-      } else {
-        const prevSnap = container.style.scrollSnapType;
-        container.style.scrollSnapType = "none";
-        container.scrollLeft = targetLeft;
-        void container.offsetWidth;
-        container.style.scrollSnapType = prevSnap;
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            suppressTimelineScrollSync = false;
-          });
-        });
-      }
+      scrollHorizontalContainerToTargetLeft(container, targetLeft, smooth, {
+        get timer() { return timelineProgrammaticTimer; },
+        set timer(v) { timelineProgrammaticTimer = v; },
+        get targetLeft() { return timelineProgrammaticTargetLeft; },
+        set targetLeft(v) { timelineProgrammaticTargetLeft = v; },
+        setSuppressed(v) { suppressTimelineScrollSync = v; }
+      });
     }
 
     // Update Timeline Carousel & Active Center Day
@@ -4529,7 +4687,7 @@
     }
 
     function syncTimelineCenterFromScroll() {
-      if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync || timelineStartupLocked) return;
+      if ((currentView !== "grid" && currentView !== "list" && currentView !== "calendar") || suppressTimelineScrollSync || timelineStartupLocked) return;
       const container = document.getElementById("timelineDaysContainer");
       if (!container || !container.clientWidth) return;
 
@@ -4556,17 +4714,24 @@
       const parsed = parseDateKey(closestKey);
       if (!parsed) return;
       selectedDate = parsed;
-      if (currentView === "grid") {
-        calendarSelectedDateKey = closestKey;
+      if (currentView === "grid" || currentView === "calendar") {
+        if (currentView === "calendar") {
+          updateCalendarSelectedDay(closestKey);
+        } else {
+          calendarSelectedDateKey = closestKey;
+        }
         if (calendarSelectedEventId) {
           const activeEv = findEventById(globalStore, calendarSelectedEventId);
           if (!activeEv || !activeEv.out_date || !activeEv.due_date || activeEv.out_date > closestKey || closestKey > activeEv.due_date) {
             calendarSelectedEventId = null;
+            if (currentView === "calendar") updateCalendarSelectedStrip(null);
           }
         }
         updateTimelineFooter({ skipScroll: true });
         renderCalendarEventFooter("preserve");
-        renderGridView();
+        if (currentView === "grid") {
+          renderGridView();
+        }
       } else {
         updateTimelineFooter({ skipScroll: true });
         if (currentView === "list") {
@@ -4579,35 +4744,56 @@
       const container = document.getElementById("timelineDaysContainer");
       if (!container) return;
 
-      const releaseSuppression = () => {
+      const releaseSuppression = (startUserDriver = false) => {
         timelineStartupLocked = false;
+        calendarStartupLocked = false;
         if (timelineProgrammaticTimer) {
           clearTimeout(timelineProgrammaticTimer);
           timelineProgrammaticTimer = null;
         }
         timelineProgrammaticTargetLeft = null;
+        if (calProgrammaticTimer) {
+          clearTimeout(calProgrammaticTimer);
+          calProgrammaticTimer = null;
+        }
+        calProgrammaticTargetLeft = null;
+        if (startUserDriver && currentView === "calendar") {
+          activeCalendarHorizontalDriver = "timeline";
+          if (container.style.scrollSnapType === "none") container.style.scrollSnapType = "";
+        }
         suppressTimelineScrollSync = false;
       };
 
-      container.addEventListener("pointerdown", releaseSuppression, { passive: true });
-      container.addEventListener("touchstart", releaseSuppression, { passive: true });
-      container.addEventListener("wheel", releaseSuppression, { passive: true });
-      container.addEventListener("keydown", releaseSuppression, { passive: true });
+      container.addEventListener("pointerdown", () => releaseSuppression(true), { passive: true });
+      container.addEventListener("touchstart", () => releaseSuppression(true), { passive: true });
+      container.addEventListener("wheel", () => releaseSuppression(true), { passive: true });
+      container.addEventListener("keydown", () => releaseSuppression(true), { passive: true });
 
       const supportsScrollEnd = "onscrollend" in window;
 
       container.addEventListener("scroll", () => {
-        if ((currentView !== "grid" && currentView !== "list") || suppressTimelineScrollSync || timelineStartupLocked) return;
+        if ((currentView !== "grid" && currentView !== "list" && currentView !== "calendar") || suppressTimelineScrollSync || timelineStartupLocked) return;
+        if (currentView === "calendar" && !activeCalendarHorizontalDriver) {
+          activeCalendarHorizontalDriver = "timeline";
+        }
         if (!timelineScrollRaf) {
           timelineScrollRaf = requestAnimationFrame(() => {
             timelineScrollRaf = null;
+            if (currentView === "calendar" && activeCalendarHorizontalDriver === "timeline") {
+              mirrorCalendarPartnerScroll("timeline");
+            }
             syncTimelineCenterFromScroll();
           });
         }
 
         if (!supportsScrollEnd) {
           if (timelineSnapSettleTimer) clearTimeout(timelineSnapSettleTimer);
-          timelineSnapSettleTimer = setTimeout(syncTimelineCenterFromScroll, 110);
+          timelineSnapSettleTimer = setTimeout(() => {
+            syncTimelineCenterFromScroll();
+            if (currentView === "calendar" && activeCalendarHorizontalDriver === "timeline") {
+              releasePartnerSnapAndSync("timeline");
+            }
+          }, 110);
         }
       }, { passive: true });
 
@@ -4621,13 +4807,17 @@
           ) {
             return;
           }
-          releaseSuppression();
+          const wasTimelineDriver = activeCalendarHorizontalDriver === "timeline";
+          releaseSuppression(false);
           syncTimelineCenterFromScroll();
+          if (currentView === "calendar" && wasTimelineDriver) {
+            releasePartnerSnapAndSync("timeline");
+          }
         }, { passive: true });
       }
 
       const recenterIfVisible = () => {
-        if (currentView === "grid" || currentView === "list") {
+        if (currentView === "grid" || currentView === "list" || currentView === "calendar") {
           scrollTimelineToDate(selectedDate, false);
         }
       };
@@ -4675,6 +4865,7 @@
 
     function selectDay(date, smoothScroll = false) {
       timelineStartupLocked = false;
+      calendarStartupLocked = false;
       selectedDate = new Date(date);
       const dateKey = formatDateInputValue(selectedDate);
       if (currentView === "grid" || currentView === "calendar") {
@@ -4687,15 +4878,19 @@
           }
         }
       }
-      updateTimelineFooter({ smooth: smoothScroll });
       if (currentView === "calendar") {
-        renderCalendarView();
+        updateCalendarSelectedDay(dateKey);
+        updateTimelineFooter({ skipScroll: true });
+        renderHeaderCalendarBadge(selectedDate.getFullYear(), selectedDate.getMonth());
         renderCalendarEventFooter("preserve");
-        scrollCalendarToDate(selectedDate, false);
+        scrollCalendarToDate(selectedDate, smoothScroll);
+        scrollTimelineToDate(selectedDate, smoothScroll);
       } else if (currentView === "grid") {
+        updateTimelineFooter({ smooth: smoothScroll });
         renderGridView();
         renderCalendarEventFooter("preserve");
       } else if (currentView === "list") {
+        updateTimelineFooter({ smooth: smoothScroll });
         renderListView();
       }
     }
@@ -4823,94 +5018,85 @@
 
     function applyCalendarMainSnapMetrics() {
       const mainEl = document.querySelector("main");
-      if (!mainEl) return;
-      if (currentView !== "calendar") {
-        mainEl.classList.remove("cal-scroll-active");
+      if (mainEl) {
         mainEl.style.scrollSnapType = "";
         mainEl.style.scrollPaddingTop = "";
         mainEl.style.scrollPaddingBottom = "";
-        return;
+        mainEl.classList.toggle("cal-scroll-active", currentView === "calendar");
       }
-      const { headerBottom, footerHeight } = getCalendarVisibleBounds();
-      mainEl.classList.add("cal-scroll-active");
-      mainEl.style.scrollSnapType = "y mandatory";
-      mainEl.style.scrollPaddingTop = `${Math.round(headerBottom)}px`;
-      mainEl.style.scrollPaddingBottom = `${Math.round(footerHeight)}px`;
+      const scrollerEl = document.getElementById("calendarHorizontalScroller");
+      if (scrollerEl && currentView === "calendar" && !activeCalendarHorizontalDriver) {
+        scrollerEl.style.scrollSnapType = "x mandatory";
+      }
     }
 
-    function applyCalendarDayBadgeVisual(cell, isSelected) {
-      if (!cell) return;
-      const isToday = cell.dataset.calToday === "1";
-      const isPast = cell.dataset.calPast === "1";
-      const isFirstOfMonth = cell.dataset.calFirst === "1";
-
-      cell.className = isSelected
-        ? "cal-day-badge group p-[3px] rounded-2xl border border-[#3f3f3f] bg-[#525252] flex flex-col items-center cursor-pointer select-none focus:outline-none"
-        : "cal-day-badge group p-[3px] rounded-2xl border border-transparent bg-transparent flex flex-col items-center cursor-pointer select-none focus:outline-none";
-
-      if (isSelected) {
-        cell.setAttribute("aria-current", "date");
+    function applyCalendarDayColumnVisual(col, isSelected) {
+      if (!col) return;
+      const isToday = col.dataset.calToday === "1";
+      const isPast = col.dataset.calPast === "1";
+      let colSurfaceClass = "";
+      if (isToday && isSelected) {
+        colSurfaceClass = "rounded-xl bg-[#f5f4f4]/90 border border-[#525252]/30";
+      } else if (isToday) {
+        colSurfaceClass = "rounded-xl bg-[#f5f4f4]/75 border border-[#e3e1e1]/85";
+      } else if (isSelected) {
+        colSurfaceClass = "rounded-xl bg-[#525252]/[0.045] border border-[#525252]/25";
+      } else if (isPast) {
+        colSurfaceClass = "border-l border-[#eceae9]/55 bg-transparent";
       } else {
-        cell.removeAttribute("aria-current");
+        colSurfaceClass = "border-l border-[#eceae9]/80 bg-transparent";
       }
-
-      const weekdayEl = cell.querySelector("[data-cal-weekday]");
-      if (weekdayEl) {
-        const weekdayColor = isSelected ? "text-white" : (isPast ? "text-[#9e9e9e]" : "text-[#5d403b]");
-        weekdayEl.className = `w-full px-1 text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] text-center ${weekdayColor}`;
-      }
-
-      const boxEl = cell.querySelector("[data-cal-box]");
-      if (boxEl) {
-        const boxStateClass = isSelected
-          ? "bg-[#f5f4f4] border border-transparent shadow-sm"
-          : "bg-[#f5f4f4] border border-[#e3e1e1] shadow-xs group-hover:border-[#d5d3d2]";
-        boxEl.className = `cal-day-inner flex flex-col items-center justify-center rounded-xl overflow-hidden ${boxStateClass} group-active:scale-95 transition-all`;
-      }
-
-      const numEl = cell.querySelector("[data-cal-num]");
-      if (numEl) {
-        const pillWidthClass = isFirstOfMonth ? "px-1.5 min-w-11" : "w-11";
-        const numSize = isFirstOfMonth ? "text-xs" : "text-sm";
-        if (isToday) {
-          numEl.className = `${pillWidthClass} h-[20px] rounded-full bg-[#b80000] text-white shadow-xs flex items-center justify-center ${numSize} font-bold leading-none text-center select-none`;
-        } else {
-          const dateTextColor = isSelected
-            ? "text-[#b80000]"
-            : (isPast ? "text-[#9e9e9e]" : "text-[#1b1c1c]");
-          numEl.className = `${pillWidthClass} h-[20px] flex items-center justify-center ${numSize} font-bold leading-none ${dateTextColor} text-center select-none`;
-        }
+      col.className = `cal-day-col ${colSurfaceClass} transition-colors`;
+      if (isSelected) {
+        col.setAttribute("aria-current", "date");
+      } else {
+        col.removeAttribute("aria-current");
       }
     }
+
+    let calendarHighlightedDayKey = null;
 
     function updateCalendarSelectedDay(nextKey) {
-      const prevKey = calendarSelectedDateKey;
+      const prevKey = calendarHighlightedDayKey;
       if (prevKey && prevKey !== nextKey) {
-        applyCalendarDayBadgeVisual(document.getElementById(`cal_day_${prevKey}`), false);
+        applyCalendarDayColumnVisual(document.getElementById(`cal_col_${prevKey}`), false);
       }
       calendarSelectedDateKey = nextKey;
-      const nextEl = nextKey ? document.getElementById(`cal_day_${nextKey}`) : null;
+      calendarHighlightedDayKey = nextKey;
+      const nextEl = nextKey ? document.getElementById(`cal_col_${nextKey}`) : null;
       if (nextEl) {
-        applyCalendarDayBadgeVisual(nextEl, true);
+        applyCalendarDayColumnVisual(nextEl, true);
       }
     }
 
     function applyCalendarStripVisual(strip, isSelected) {
       if (!strip) return;
-      strip.className = isSelected
-        ? "cal-strip-pill group w-full h-full px-[1px] py-[3px] rounded-2xl border border-[#3f3f3f] bg-[#525252] flex flex-col items-center cursor-pointer select-none transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000]"
-        : "cal-strip-pill group w-full h-full px-[1px] py-[3px] rounded-2xl border border-transparent bg-transparent flex flex-col items-center cursor-pointer select-none transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000]";
+      strip.className = "cal-strip-pill group flex flex-col items-start text-left cursor-pointer select-none transition-transform active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000] rounded-2xl";
+
+      const headWrap = strip.querySelector("[data-strip-head-wrap]");
+      if (headWrap) {
+        headWrap.className = isSelected
+          ? "relative z-20 w-[46px] h-[16px] px-1 pt-[2px] pb-[3px] -mb-[1px] rounded-t-xl border-t border-x border-[#3f3f3f] bg-[#525252] flex items-center justify-center box-border"
+          : "relative z-20 w-[46px] h-[16px] px-1 pt-[2px] pb-[3px] -mb-[1px] rounded-t-xl border-t border-x border-transparent bg-transparent flex items-center justify-center box-border";
+      }
 
       const custEl = strip.querySelector("[data-strip-cust]");
       if (custEl) {
-        custEl.className = `w-full px-[1px] text-[10px] font-bold uppercase tracking-wider leading-[11px] mb-[3px] truncate text-center ${isSelected ? "text-white" : "text-[#5d403b]"}`;
+        custEl.className = `w-full text-[10px] font-bold uppercase tracking-wider leading-[11px] truncate text-center ${isSelected ? "text-white" : "text-[#5d403b]"}`;
+      }
+
+      const bodyWrap = strip.querySelector("[data-strip-body-wrap]");
+      if (bodyWrap) {
+        bodyWrap.className = isSelected
+          ? "relative z-10 w-full flex-1 px-[2px] py-[2px] rounded-tr-2xl rounded-b-2xl rounded-tl-none border border-[#3f3f3f] bg-[#525252] flex items-stretch box-border transition-colors"
+          : "relative z-10 w-full flex-1 px-[2px] py-[2px] rounded-2xl border border-transparent bg-transparent flex items-stretch box-border transition-colors";
       }
 
       const bodyEl = strip.querySelector("[data-strip-body]");
       if (bodyEl) {
         bodyEl.className = isSelected
-          ? "w-full flex-1 rounded-xl bg-[#eae8e8] border border-transparent shadow-sm pt-[3px] pb-1 px-[2px] flex flex-col items-center justify-start transition-colors"
-          : "w-full flex-1 rounded-xl bg-[#eae8e8] border border-[#dad8d8] group-hover:border-[#c8c5c5] shadow-xs pt-[3px] pb-1 px-[2px] flex flex-col items-center justify-start transition-colors";
+          ? "w-full h-full rounded-xl bg-[#eae8e8] border border-transparent shadow-sm p-[2px] flex items-center gap-1 transition-colors box-border"
+          : "w-full h-full rounded-xl bg-[#eae8e8] border border-[#dad8d8] group-hover:border-[#c8c5c5] shadow-xs p-[2px] flex items-center gap-1 transition-colors box-border";
       }
     }
 
@@ -4921,236 +5107,163 @@
       });
     }
 
-    // Render Vertical Date Strip + Parallel Vertical Event Strips
+    // Render Horizontal Timeline Columns + Bottom-Up Parallel Event Strips
     function renderCalendarView() {
       const container = document.getElementById("calendarRollingGrid");
       if (!container) return;
       container.innerHTML = "";
 
-      const { today, todayKey, startDate, totalDays, startKey, endKey } = getRollingDateRange();
-      const devicesList = (globalStore && Array.isArray(globalStore.devices)) ? globalStore.devices : [];
-      const allDeviceIdSet = new Set(devicesList.map(d => d && d.id).filter(Boolean));
-      const lzAllIds = new Set();
-      const lzActiveIds = new Set();
-      const llAllIds = new Set();
-      const llActiveIds = new Set();
-      devicesList.forEach(d => {
-        if (!d || !d.id) return;
-        if (d.type === "LL") {
-          llAllIds.add(d.id);
-          if (d.is_active) llActiveIds.add(d.id);
-        } else {
-          lzAllIds.add(d.id);
-          if (d.is_active) lzActiveIds.add(d.id);
-        }
-      });
-
-      const getTypeDayInfo = (outSet, typeAllIds, typeActiveIds) => {
-        let typeOutCount = 0;
-        let typeActiveOutCount = 0;
-        if (outSet) {
-          outSet.forEach(devId => {
-            if (typeAllIds.has(devId)) {
-              typeOutCount++;
-              if (typeActiveIds.has(devId)) typeActiveOutCount++;
-            }
-          });
-        }
-        const typeOfficeCount = Math.max(0, typeActiveIds.size - typeActiveOutCount);
-        return { outCount: typeOutCount, officeCount: typeOfficeCount };
-      };
-
-      const outSetsByDay = buildCalendarOutSetsByDay(globalStore, startKey, endKey, todayKey, allDeviceIdSet);
-
+      const { today, todayKey, startDate, totalDays } = getRollingDateRange();
       const allEvents = (globalStore && Array.isArray(globalStore.events)) ? globalStore.events.slice() : [];
       const overdueEventSet = getCalendarOverdueEventSet(globalStore, allEvents, todayKey, todayKey);
       const sortedEvents = allEvents
         .filter(ev => ev && ev.out_date && ev.due_date && ev.due_date >= ev.out_date)
         .sort((a, b) => compareCalendarEventsStripOrder(globalStore, a, b, overdueEventSet));
       const { placed, usedLanes } = assignCalendarEventLanes(sortedEvents, startDate, totalDays);
-      const laneCount = Math.max(7, usedLanes);
+      const laneCount = Math.max(1, usedLanes);
 
       calendarDayGridMeta = { startDate, totalDays, todayKey, laneCount };
       if (!calendarSelectedDateKey) {
         calendarSelectedDateKey = formatDateInputValue(selectedDate);
       }
+      calendarHighlightedDayKey = calendarSelectedDateKey;
 
-      container.style.gridTemplateColumns = `80px repeat(${laneCount}, minmax(0, 1fr))`;
-      container.style.columnGap = laneCount >= 7 ? "2px" : "4px";
-      container.style.rowGap = "6px";
-      container.style.gridAutoRows = "26px 48px";
+      const stageWidthPx = Math.max(0, totalDays * CAL_DAY_STRIDE_PX - CAL_DAY_GAP_PX);
+      container.style.width = `${stageWidthPx}px`;
 
-      const frag = document.createDocumentFragment();
+      const backdrop = document.createElement("div");
+      backdrop.className = "cal-day-backdrop";
 
       for (let dayIdx = 0; dayIdx < totalDays; dayIdx++) {
         const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + dayIdx);
-        const isToday = isSameDate(cellDate, today);
         const dateKey = formatDateInputValue(cellDate);
-        const dayName = DAY_NAMES[(cellDate.getDay() + 6) % 7];
-
-        const outSet = outSetsByDay.get(dateKey);
-        const totalOutCount = outSet ? outSet.size : 0;
+        const isToday = isSameDate(cellDate, today);
         const isPastDate = cellDate.getTime() < today.getTime();
-        const isSettledPastLook = isPastDate && totalOutCount === 0;
         const isSelectedDay = calendarSelectedDateKey === dateKey;
-        const isFirstOfMonth = (cellDate.getDate() === 1);
 
-        const lzInfo = getTypeDayInfo(outSet, lzAllIds, lzActiveIds);
-        const llInfo = getTypeDayInfo(outSet, llAllIds, llActiveIds);
-        const lzGrey = isSettledPastLook || (lzInfo.outCount === 0 && lzInfo.officeCount === 0);
-        const llGrey = isSettledPastLook || (llInfo.outCount === 0 && llInfo.officeCount === 0);
-        const lzSeg = getMergedSegmentCounts(lzInfo.outCount, lzInfo.officeCount);
-        const llSeg = getMergedSegmentCounts(llInfo.outCount, llInfo.officeCount);
-
-        const dayGridRowSpan = `${dayIdx * 2 + 1} / ${dayIdx * 2 + 3}`;
-
-        if (isToday) {
-          const todayGuide = document.createElement("div");
-          todayGuide.setAttribute("aria-hidden", "true");
-          todayGuide.style.gridColumn = `2 / ${laneCount + 2}`;
-          todayGuide.style.gridRow = dayGridRowSpan;
-          todayGuide.className = "cal-row-guide border border-[#e3e1e1]/70 bg-[#f5f4f4]/60";
-          frag.appendChild(todayGuide);
-        }
-
-        const cell = document.createElement("button");
-        cell.type = "button";
-        cell.onclick = () => handleCalendarDayClick(cellDate, dateKey);
-        cell.id = `cal_day_${dateKey}`;
-        cell.dataset.calDate = dateKey;
-        cell.dataset.calPast = isSettledPastLook ? "1" : "0";
-        cell.dataset.calToday = isToday ? "1" : "0";
-        cell.dataset.calFirst = isFirstOfMonth ? "1" : "0";
-        cell.style.gridColumn = "1";
-        cell.style.gridRow = dayGridRowSpan;
-
-        const dPad = cellDate.getDate() < 10 ? `0${cellDate.getDate()}` : `${cellDate.getDate()}`;
-        const mPad = (cellDate.getMonth() + 1) < 10 ? `0${cellDate.getMonth() + 1}` : `${cellDate.getMonth() + 1}`;
-        const dateDisplay = isFirstOfMonth ? `${mPad}/${dPad}` : dPad;
-
-        cell.innerHTML = `
-          <span data-cal-weekday>${dayName}</span>
-          <div data-cal-box>
-            <div class="flex items-center justify-center w-full h-[20px]">
-              <span data-cal-num>${dateDisplay}</span>
-            </div>
-            <div class="flex flex-col items-center justify-center w-full mt-0.5 gap-[2px]">
-              ${renderSegmentedBarHtml(lzSeg.yellowSegments, lzSeg.greenSegments, lzGrey, "h-1.5")}
-              ${renderSegmentedBarHtml(llSeg.yellowSegments, llSeg.greenSegments, llGrey, "h-1.5")}
-            </div>
-          </div>
-        `;
-        applyCalendarDayBadgeVisual(cell, isSelectedDay);
-        frag.appendChild(cell);
+        const col = document.createElement("button");
+        col.type = "button";
+        col.tabIndex = -1;
+        col.id = `cal_col_${dateKey}`;
+        col.dataset.calDate = dateKey;
+        col.dataset.calToday = isToday ? "1" : "0";
+        col.dataset.calPast = isPastDate ? "1" : "0";
+        col.setAttribute("aria-label", formatShortMmDd(dateKey));
+        col.onclick = () => handleCalendarDayClick(cellDate, dateKey);
+        applyCalendarDayColumnVisual(col, isSelectedDay);
+        backdrop.appendChild(col);
       }
 
-      placed.forEach(({ ev, laneIdx, startSlot, endSlot }) => {
-        const deviceCount = getBookingsForEvent(globalStore, ev.id).length;
-        const plannedCount = getEventPlannedCount(ev);
-        const actualLabel = formatTwoDigits(deviceCount);
-        const plannedLabel = formatTwoDigits(plannedCount);
-        const isSelectedEvent = calendarSelectedEventId === ev.id;
-        const custName = getEventCustomerName(globalStore, ev);
-        const custShort = getEventCustomerShortLabel(globalStore, ev);
-        const titleLabel = custName ? `${custName} • ${ev.name}` : ev.name;
+      container.appendChild(backdrop);
 
-        const strip = document.createElement("button");
-        strip.type = "button";
-        strip.id = `cal_strip_${ev.id}`;
-        strip.dataset.eventId = ev.id;
-        strip.title = `${titleLabel} (${actualLabel}/${plannedLabel})`;
-        strip.setAttribute("aria-label", `${titleLabel}, ${actualLabel} of ${plannedLabel} devices, ${ev.out_date} to ${ev.due_date}`);
-        strip.onclick = () => handleCalendarEventChipClick(ev.id);
-        strip.style.gridColumn = `${laneIdx + 2}`;
-        strip.style.gridRow = `${startSlot + 1} / ${endSlot + 2}`;
-        strip.innerHTML = `
-          <span data-strip-cust>${custShort ? escapeHtml(custShort) : "&nbsp;"}</span>
-          <div data-strip-body>
-            <div class="w-full flex flex-col items-center justify-center px-0.5 py-1 rounded-[10px] bg-white text-[#b80000] shadow-xs tabular-nums">
-              <span class="text-xs font-bold leading-none">${actualLabel}</span>
-              <span aria-hidden="true" class="w-4 h-[1px] bg-[#dad8d8] my-[2px]"></span>
-              <span class="text-xs font-bold leading-none">${plannedLabel}</span>
-            </div>
-          </div>
-        `;
-        applyCalendarStripVisual(strip, isSelectedEvent);
-        frag.appendChild(strip);
+      const lanesStack = document.createElement("div");
+      lanesStack.className = "cal-lanes-stack";
+
+      const laneBuckets = Array.from({ length: laneCount }, () => []);
+      placed.forEach(item => {
+        if (item.laneIdx >= 0 && item.laneIdx < laneCount) {
+          laneBuckets[item.laneIdx].push(item);
+        }
       });
 
-      container.appendChild(frag);
+      // Fill lanes bottom-up: lane 0 sits at the bottom right above the footer carousels.
+      for (let laneIdx = laneCount - 1; laneIdx >= 0; laneIdx--) {
+        const laneRow = document.createElement("div");
+        laneRow.className = "cal-lane-row";
+        const laneItems = laneBuckets[laneIdx].slice().sort((a, b) => a.startSlot - b.startSlot);
+
+        laneItems.forEach(({ ev, startSlot, endSlot }) => {
+          const deviceCount = getBookingsForEvent(globalStore, ev.id).length;
+          const plannedCount = getEventPlannedCount(ev);
+          const actualLabel = formatTwoDigits(deviceCount);
+          const plannedLabel = formatTwoDigits(plannedCount);
+          const isSelectedEvent = calendarSelectedEventId === ev.id;
+          const custName = getEventCustomerName(globalStore, ev);
+          const custShort = getEventCustomerShortLabel(globalStore, ev);
+          const titleLabel = custName ? `${custName} • ${ev.name}` : ev.name;
+
+          const leftPx = getCalendarSlotStartPx(startSlot);
+          const rightPx = getCalendarSlotEndPx(endSlot);
+          const widthPx = Math.max(54, rightPx - leftPx);
+
+          const strip = document.createElement("button");
+          strip.type = "button";
+          strip.id = `cal_strip_${ev.id}`;
+          strip.dataset.eventId = ev.id;
+          strip.title = `${titleLabel} (${actualLabel}/${plannedLabel})`;
+          strip.setAttribute("aria-label", `${titleLabel}, ${actualLabel} of ${plannedLabel} devices, ${ev.out_date} to ${ev.due_date}`);
+          strip.onclick = () => handleCalendarEventChipClick(ev.id);
+          strip.style.left = `${leftPx}px`;
+          strip.style.width = `${widthPx}px`;
+          strip.innerHTML = `
+            <div data-strip-head-wrap>
+              <span data-strip-cust>${custShort ? escapeHtml(custShort) : "&nbsp;"}</span>
+            </div>
+            <div data-strip-body-wrap>
+              <div data-strip-body>
+                <div class="w-[34px] shrink-0 flex flex-col items-center justify-center px-0.5 py-[3px] rounded-[10px] bg-white text-[#b80000] shadow-xs tabular-nums">
+                  <span class="text-xs font-bold leading-none">${actualLabel}</span>
+                  <span aria-hidden="true" class="w-4 h-[1px] bg-[#dad8d8] my-[2px]"></span>
+                  <span class="text-xs font-bold leading-none">${plannedLabel}</span>
+                </div>
+                <div aria-hidden="true" class="flex-1 min-w-0"></div>
+              </div>
+            </div>
+          `;
+          applyCalendarStripVisual(strip, isSelectedEvent);
+          laneRow.appendChild(strip);
+        });
+
+        lanesStack.appendChild(laneRow);
+      }
+
+      container.appendChild(lanesStack);
     }
 
     let calScrollRaf = null;
     let suppressCalScrollSync = false;
     let calendarStartupLocked = true;
     let calProgrammaticTimer = null;
-    let calProgrammaticTargetTop = null;
+    let calProgrammaticTargetLeft = null;
     let calSnapSettleTimer = null;
 
     function scrollCalendarToDate(targetDate, smooth = false) {
       if (!targetDate) targetDate = selectedDate;
-      const mainEl = document.querySelector("main");
+      const scroller = document.getElementById("calendarHorizontalScroller");
       const dateKey = formatDateInputValue(targetDate);
-      const targetTile = document.getElementById(`cal_day_${dateKey}`);
-      if (!mainEl || !targetTile) return;
+      const targetCol = document.getElementById(`cal_col_${dateKey}`);
+      if (!scroller || !targetCol || !scroller.clientWidth) return;
 
-      const tileRect = targetTile.getBoundingClientRect();
-      const { visibleCenterY } = getCalendarVisibleBounds();
-      const tileCenterY = tileRect.top + (tileRect.height / 2);
-      const nextScrollTop = Math.max(0, mainEl.scrollTop + (tileCenterY - visibleCenterY));
+      const scrollerRect = scroller.getBoundingClientRect();
+      const colRect = targetCol.getBoundingClientRect();
+      const colCenterX = colRect.left + (colRect.width / 2);
+      const scrollerCenterX = scrollerRect.left + (scroller.clientWidth / 2);
+      const targetLeft = Math.max(0, scroller.scrollLeft + (colCenterX - scrollerCenterX));
 
-      if (calProgrammaticTimer) {
-        clearTimeout(calProgrammaticTimer);
-        calProgrammaticTimer = null;
-      }
-      calProgrammaticTargetTop = null;
-      suppressCalScrollSync = true;
-      const alreadyAtTarget = Math.abs((mainEl.scrollTop || 0) - nextScrollTop) < 1;
-
-      if (smooth && !alreadyAtTarget && typeof mainEl.scrollTo === "function") {
-        calProgrammaticTargetTop = nextScrollTop;
-        mainEl.scrollTo({
-          top: nextScrollTop,
-          behavior: "smooth"
-        });
-        calProgrammaticTimer = setTimeout(() => {
-          suppressCalScrollSync = false;
-          calProgrammaticTimer = null;
-          calProgrammaticTargetTop = null;
-        }, 750);
-      } else {
-        const prevSnap = mainEl.style.scrollSnapType;
-        mainEl.style.scrollSnapType = "none";
-        mainEl.scrollTop = nextScrollTop;
-        void mainEl.offsetHeight;
-        mainEl.style.scrollSnapType = prevSnap;
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            suppressCalScrollSync = false;
-          });
-        });
-      }
+      scrollHorizontalContainerToTargetLeft(scroller, targetLeft, smooth, {
+        get timer() { return calProgrammaticTimer; },
+        set timer(v) { calProgrammaticTimer = v; },
+        get targetLeft() { return calProgrammaticTargetLeft; },
+        set targetLeft(v) { calProgrammaticTargetLeft = v; },
+        setSuppressed(v) { suppressCalScrollSync = v; }
+      });
     }
 
     function syncCalendarCenterFromScroll() {
       if (currentView !== "calendar" || suppressCalScrollSync || calendarStartupLocked) return;
-      const mainEl = document.querySelector("main");
-      const gridEl = document.getElementById("calendarRollingGrid");
-      if (!mainEl || !gridEl || !calendarDayGridMeta.startDate || !calendarDayGridMeta.totalDays) return;
+      const scroller = document.getElementById("calendarHorizontalScroller");
+      if (!scroller || !scroller.clientWidth || !calendarDayGridMeta.startDate || !calendarDayGridMeta.totalDays) return;
 
-      const { visibleCenterY } = getCalendarVisibleBounds();
       const startKey = formatDateInputValue(calendarDayGridMeta.startDate);
-      const firstBadge = document.getElementById(`cal_day_${startKey}`);
-      if (!firstBadge) return;
+      const firstCol = document.getElementById(`cal_col_${startKey}`);
+      if (!firstCol) return;
 
-      const computedStyle = window.getComputedStyle ? window.getComputedStyle(gridEl) : null;
-      const rowGap = computedStyle ? (parseFloat(computedStyle.rowGap) || 6) : 6;
-      const rowHeight = firstBadge.offsetHeight || 80;
-      const rowStride = rowHeight + rowGap;
-
-      const firstRect = firstBadge.getBoundingClientRect();
-      const firstCenterY = firstRect.top + (firstRect.height / 2);
-      const approxIdx = Math.round((visibleCenterY - firstCenterY) / rowStride);
+      const scrollerRect = scroller.getBoundingClientRect();
+      const firstRect = firstCol.getBoundingClientRect();
+      const firstCenterX = firstRect.left + (firstRect.width / 2);
+      const viewCenterX = scrollerRect.left + (scroller.clientWidth / 2);
+      const colStride = (firstRect.width || CAL_DAY_WIDTH_PX) + CAL_DAY_GAP_PX;
+      const approxIdx = Math.round((viewCenterX - firstCenterX) / colStride);
       const clampedIdx = Math.max(0, Math.min(calendarDayGridMeta.totalDays - 1, approxIdx));
 
       const closestKey = addDaysToDateKey(startKey, clampedIdx);
@@ -5174,60 +5287,85 @@
     }
 
     function setupCalendarScrollListener() {
-      const mainEl = document.querySelector("main");
-      if (!mainEl) return;
+      const scroller = document.getElementById("calendarHorizontalScroller");
+      if (!scroller) return;
 
-      const releaseSuppression = () => {
+      const releaseSuppression = (startUserDriver = false) => {
         calendarStartupLocked = false;
+        timelineStartupLocked = false;
         if (calProgrammaticTimer) {
           clearTimeout(calProgrammaticTimer);
           calProgrammaticTimer = null;
         }
-        calProgrammaticTargetTop = null;
+        calProgrammaticTargetLeft = null;
+        if (timelineProgrammaticTimer) {
+          clearTimeout(timelineProgrammaticTimer);
+          timelineProgrammaticTimer = null;
+        }
+        timelineProgrammaticTargetLeft = null;
+        if (startUserDriver && currentView === "calendar") {
+          activeCalendarHorizontalDriver = "calendar";
+          if (scroller.style.scrollSnapType === "none") scroller.style.scrollSnapType = "";
+        }
         suppressCalScrollSync = false;
       };
 
-      mainEl.addEventListener("pointerdown", () => {
-        if (currentView === "calendar") releaseSuppression();
+      scroller.addEventListener("pointerdown", () => {
+        if (currentView === "calendar") releaseSuppression(true);
       }, { passive: true });
-      mainEl.addEventListener("touchstart", () => {
-        if (currentView === "calendar") releaseSuppression();
+      scroller.addEventListener("touchstart", () => {
+        if (currentView === "calendar") releaseSuppression(true);
       }, { passive: true });
-      mainEl.addEventListener("wheel", () => {
-        if (currentView === "calendar") releaseSuppression();
+      scroller.addEventListener("wheel", () => {
+        if (currentView === "calendar") releaseSuppression(true);
       }, { passive: true });
-      mainEl.addEventListener("keydown", () => {
-        if (currentView === "calendar") releaseSuppression();
+      scroller.addEventListener("keydown", () => {
+        if (currentView === "calendar") releaseSuppression(true);
       }, { passive: true });
 
       const supportsScrollEnd = "onscrollend" in window;
 
-      mainEl.addEventListener("scroll", () => {
+      scroller.addEventListener("scroll", () => {
         if (currentView !== "calendar" || suppressCalScrollSync || calendarStartupLocked) return;
+        if (!activeCalendarHorizontalDriver) {
+          activeCalendarHorizontalDriver = "calendar";
+        }
         if (!calScrollRaf) {
           calScrollRaf = requestAnimationFrame(() => {
             calScrollRaf = null;
+            if (activeCalendarHorizontalDriver === "calendar") {
+              mirrorCalendarPartnerScroll("calendar");
+            }
             syncCalendarCenterFromScroll();
           });
         }
         if (!supportsScrollEnd) {
           if (calSnapSettleTimer) clearTimeout(calSnapSettleTimer);
-          calSnapSettleTimer = setTimeout(syncCalendarCenterFromScroll, 110);
+          calSnapSettleTimer = setTimeout(() => {
+            syncCalendarCenterFromScroll();
+            if (activeCalendarHorizontalDriver === "calendar") {
+              releasePartnerSnapAndSync("calendar");
+            }
+          }, 110);
         }
       }, { passive: true });
 
       if (supportsScrollEnd) {
-        mainEl.addEventListener("scrollend", () => {
+        scroller.addEventListener("scrollend", () => {
           if (currentView !== "calendar" || calendarStartupLocked) return;
           if (
             calProgrammaticTimer &&
-            calProgrammaticTargetTop !== null &&
-            Math.abs((mainEl.scrollTop || 0) - calProgrammaticTargetTop) > 4
+            calProgrammaticTargetLeft !== null &&
+            Math.abs((scroller.scrollLeft || 0) - calProgrammaticTargetLeft) > 4
           ) {
             return;
           }
-          releaseSuppression();
+          const wasCalendarDriver = activeCalendarHorizontalDriver === "calendar";
+          releaseSuppression(false);
           syncCalendarCenterFromScroll();
+          if (wasCalendarDriver) {
+            releasePartnerSnapAndSync("calendar");
+          }
         }, { passive: true });
       }
 
@@ -5235,6 +5373,7 @@
         if (currentView === "calendar") {
           applyCalendarMainSnapMetrics();
           scrollCalendarToDate(selectedDate, false);
+          scrollTimelineToDate(selectedDate, false);
         }
       };
 
@@ -5245,7 +5384,7 @@
             recenterIfCalendar();
           }
         });
-        ro.observe(mainEl);
+        ro.observe(scroller);
       }
 
       const stabilizeStartupCalendar = () => {
