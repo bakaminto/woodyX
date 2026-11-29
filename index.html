@@ -73,15 +73,23 @@
     }
 
     #timelineDaysContainer.tl-in-unified-scroller {
+      display: grid !important;
+      grid-auto-flow: column;
+      grid-auto-columns: 72px;
+      column-gap: 2px !important;
+      row-gap: 0 !important;
+      align-items: center;
+      justify-content: start;
+      width: 100%;
       overflow: visible !important;
-      gap: 2px;
       height: 88px;
-      padding: 0;
+      padding: 0 !important;
+      margin: 0 !important;
       contain: none;
     }
 
     #timelineDaysContainer.tl-in-unified-scroller .timeline-day-spacer {
-      display: none;
+      display: none !important;
     }
 
     #appBottomFooter.cal-footer-overlay {
@@ -123,7 +131,13 @@
     }
 
     .timeline-day-btn {
-      flex: 0 0 auto;
+      flex: 0 0 72px;
+      width: 72px;
+      min-width: 72px;
+      max-width: 72px;
+      margin: 0;
+      -webkit-appearance: none;
+      appearance: none;
       scroll-snap-align: center;
       padding: 3px;
       border-width: 1px;
@@ -350,15 +364,24 @@
     .cal-day-backdrop {
       position: absolute;
       inset: 0;
-      display: flex;
-      gap: 2px;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 72px;
+      column-gap: 2px;
+      align-items: stretch;
+      justify-content: start;
       z-index: 0;
     }
 
     .cal-day-col {
-      flex: 0 0 72px;
       width: 72px;
+      min-width: 72px;
+      max-width: 72px;
       height: 100%;
+      margin: 0;
+      padding: 0;
+      -webkit-appearance: none;
+      appearance: none;
       box-sizing: border-box;
       cursor: pointer;
       border-left: 1px solid rgba(236, 234, 233, 0.8);
@@ -899,7 +922,7 @@
         the offline cache.
       ======================================================================
     */
-    const APP_VERSION = "X006";
+    const APP_VERSION = "X007";
     <!-- antigravity sync test -->
 
     const CUSTOMER_PLACEHOLDER_NAME = "<change customer name>";
@@ -5324,6 +5347,7 @@
       const isCalendar = currentView === "calendar";
       if (tlEl) {
         if (isCalendar && calMount && tlEl.parentNode !== calMount) {
+          tlEl.scrollLeft = 0;
           calMount.appendChild(tlEl);
         } else if (!isCalendar && footerMount && tlEl.parentNode !== footerMount) {
           footerMount.appendChild(tlEl);
@@ -5331,6 +5355,9 @@
         tlEl.classList.toggle("tl-in-unified-scroller", isCalendar);
         tlEl.classList.toggle("tl-glide-mode", isCalendar);
         tlEl.classList.toggle("tl-bars-visible", isCalendar);
+        if (isCalendar) {
+          tlEl.scrollLeft = 0;
+        }
       }
       if (footerEl) {
         footerEl.classList.toggle("cal-footer-overlay", isCalendar);
