@@ -1,4 +1,4 @@
-const CACHE_NAME = 'woody-X010';
+const CACHE_NAME = 'woody-X011';
 const ASSETS = [
   './',
   './index.html',
