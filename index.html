@@ -922,7 +922,7 @@
         the offline cache.
       ======================================================================
     */
-    const APP_VERSION = "X009";
+    const APP_VERSION = "X010";
     <!-- antigravity sync test -->
 
     const CUSTOMER_PLACEHOLDER_NAME = "<change customer name>";
@@ -1603,6 +1603,7 @@
       currentView = viewName;
       cancelPendingCalendarEventsRefresh();
       cancelCalendarRestMagnet();
+      if (prevView !== viewName) resetCalendarDirectionTrack();
 
       // Handle footer visibility: Events (Grid/Calendar) + Days (Grid/Calendar/List), hidden on Detail/Setup
       const appBottomFooter = document.getElementById("appBottomFooter");
@@ -5569,6 +5570,7 @@
     }
 
     const CAL_MAGNET_IDLE_FALLBACK_MS = 135;
+    const CAL_MAGNET_DIRECTION_GRACE_PX = 18;
     let calScrollRaf = null;
     let suppressCalScrollSync = false;
     let calendarStartupLocked = true;
@@ -5579,6 +5581,8 @@
     let calMagnetCooldownUntil = 0;
     let calTouchActive = false;
     let calMouseDown = false;
+    let calLastScrollDir = 0;
+    let calLastTrackedLeft = null;
 
     function getClockMs() {
       return (typeof performance !== "undefined" && typeof performance.now === "function")
@@ -5588,6 +5592,33 @@
 
     function isCalendarUserInteracting() {
       return calTouchActive || calMouseDown;
+    }
+
+    function resetCalendarDirectionTrack(scrollerEl) {
+      const scroller = scrollerEl || document.getElementById("calendarHorizontalScroller");
+      calLastScrollDir = 0;
+      calLastTrackedLeft = scroller ? (scroller.scrollLeft || 0) : 0;
+    }
+
+    function getMagnetTargetDayIndexFromScrollLeft(scrollLeft, totalDays, scrollDir) {
+      if (!totalDays || totalDays <= 0) return 0;
+      const left = Number(scrollLeft) || 0;
+      const rawPos = Math.max(0, left / CAL_DAY_STRIDE_PX);
+      const nearestIdx = Math.round(rawPos);
+      if (Math.abs((nearestIdx * CAL_DAY_STRIDE_PX) - left) < 1) {
+        return Math.max(0, Math.min(totalDays - 1, nearestIdx));
+      }
+      let idx = nearestIdx;
+      if (scrollDir > 0) {
+        const floorIdx = Math.floor(rawPos);
+        const distPastFloor = left - (floorIdx * CAL_DAY_STRIDE_PX);
+        idx = distPastFloor > CAL_MAGNET_DIRECTION_GRACE_PX ? (floorIdx + 1) : floorIdx;
+      } else if (scrollDir < 0) {
+        const ceilIdx = Math.ceil(rawPos);
+        const distBeforeCeil = (ceilIdx * CAL_DAY_STRIDE_PX) - left;
+        idx = distBeforeCeil > CAL_MAGNET_DIRECTION_GRACE_PX ? (ceilIdx - 1) : ceilIdx;
+      }
+      return Math.max(0, Math.min(totalDays - 1, idx));
     }
 
     function cancelCalendarSnapSettleTimer() {
@@ -5609,29 +5640,32 @@
     }
 
     function startCalendarRestMagnet() {
-      if (currentView !== "calendar" || calendarStartupLocked) return;
-      if (isCalendarUserInteracting() || calProgrammaticTimer || calMagnetRafId !== null) return;
-      if (getClockMs() < calMagnetCooldownUntil) return;
+      if (currentView !== "calendar" || calendarStartupLocked) return false;
+      if (isCalendarUserInteracting() || calProgrammaticTimer || calMagnetRafId !== null) return false;
+      if (getClockMs() < calMagnetCooldownUntil) return false;
 
       const scroller = document.getElementById("calendarHorizontalScroller");
-      if (!scroller || !scroller.clientWidth || !calendarDayGridMeta.startDate || !calendarDayGridMeta.totalDays) return;
+      if (!scroller || !scroller.clientWidth || !calendarDayGridMeta.startDate || !calendarDayGridMeta.totalDays) return false;
 
       const maxScroll = Math.max(0, (scroller.scrollWidth || 0) - (scroller.clientWidth || 0));
       const startLeft = scroller.scrollLeft || 0;
-      const targetIdx = getCenteredDayIndexFromScrollLeft(startLeft, calendarDayGridMeta.totalDays);
+      const targetIdx = getMagnetTargetDayIndexFromScrollLeft(startLeft, calendarDayGridMeta.totalDays, calLastScrollDir);
+      const targetLeft = Math.max(0, Math.min(maxScroll, targetIdx * CAL_DAY_STRIDE_PX));
+      const delta = targetLeft - startLeft;
+      if (Math.abs(delta) < 1) return false;
+
       const startKey = calendarDayGridMeta.startKey || formatDateInputValue(calendarDayGridMeta.startDate);
       const targetKey = addDaysToDateKey(startKey, targetIdx);
+      cancelPendingCalendarEventsRefresh();
+      suppressCalScrollSync = true;
       if (targetKey) {
         applyScrolledDaySelection(targetKey, true);
       }
 
-      const targetLeft = Math.max(0, Math.min(maxScroll, targetIdx * CAL_DAY_STRIDE_PX));
-      const delta = targetLeft - startLeft;
-      if (Math.abs(delta) < 1) return;
-
       const finishMagnet = () => {
         calMagnetRafId = null;
         scroller.scrollLeft = targetLeft;
+        resetCalendarDirectionTrack(scroller);
         calMagnetCooldownUntil = getClockMs() + 120;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -5643,15 +5677,13 @@
       };
 
       if (prefersReducedMotion()) {
-        suppressCalScrollSync = true;
         finishMagnet();
-        return;
+        return true;
       }
 
-      const durationMs = Math.max(200, Math.min(340, Math.round(170 + Math.abs(delta) * 4.5)));
+      const durationMs = Math.max(200, Math.min(390, Math.round(170 + Math.abs(delta) * 4)));
       const startedAt = getClockMs();
       let startTs = null;
-      suppressCalScrollSync = true;
 
       const step = (ts) => {
         if (currentView !== "calendar" || isCalendarUserInteracting()) {
@@ -5674,6 +5706,7 @@
       };
 
       calMagnetRafId = requestAnimationFrame(step);
+      return true;
     }
 
     function scrollCalendarToDate(targetDate, smooth = false) {
@@ -5682,6 +5715,7 @@
       if (!targetDate) targetDate = selectedDate;
       const scroller = document.getElementById("calendarHorizontalScroller");
       if (!scroller || !scroller.clientWidth) return;
+      resetCalendarDirectionTrack(scroller);
 
       let targetLeft = null;
       if (calendarDayGridMeta.startDate && calendarDayGridMeta.totalDays > 0) {
@@ -5738,17 +5772,23 @@
         suppressCalScrollSync = false;
       };
 
+      const settleCalendarScrollAtRest = () => {
+        if (currentView !== "calendar" || calendarStartupLocked || calProgrammaticTimer || calMagnetRafId !== null || isCalendarUserInteracting()) {
+          return;
+        }
+        const startedMagnet = startCalendarRestMagnet();
+        if (!startedMagnet) {
+          syncCalendarCenterFromScroll(false);
+          flushCalendarEventsRefresh();
+        }
+      };
+
       const scheduleCalendarMagnetFallback = () => {
         if (supportsScrollEnd || currentView !== "calendar" || calendarStartupLocked) return;
         cancelCalendarSnapSettleTimer();
         calSnapSettleTimer = setTimeout(() => {
           calSnapSettleTimer = null;
-          if (currentView !== "calendar" || calendarStartupLocked || calProgrammaticTimer || calMagnetRafId !== null || isCalendarUserInteracting()) {
-            return;
-          }
-          syncCalendarCenterFromScroll(false);
-          flushCalendarEventsRefresh();
-          startCalendarRestMagnet();
+          settleCalendarScrollAtRest();
         }, CAL_MAGNET_IDLE_FALLBACK_MS);
       };
 
@@ -5756,22 +5796,26 @@
         calTouchActive = true;
         calMagnetCooldownUntil = 0;
         cancelCalendarRestMagnet();
+        resetCalendarDirectionTrack(scroller);
         if (currentView === "calendar") releaseSuppression();
       }, { passive: true });
       scroller.addEventListener("pointerdown", (e) => {
         if (!e || e.pointerType !== "touch") calMouseDown = true;
         calMagnetCooldownUntil = 0;
         cancelCalendarRestMagnet();
+        resetCalendarDirectionTrack(scroller);
         if (currentView === "calendar") releaseSuppression();
       }, { passive: true });
       scroller.addEventListener("wheel", () => {
         calMagnetCooldownUntil = 0;
         cancelCalendarRestMagnet();
+        if (calLastTrackedLeft === null) resetCalendarDirectionTrack(scroller);
         if (currentView === "calendar") releaseSuppression();
       }, { passive: true });
       scroller.addEventListener("keydown", () => {
         calMagnetCooldownUntil = 0;
         cancelCalendarRestMagnet();
+        if (calLastTrackedLeft === null) resetCalendarDirectionTrack(scroller);
         if (currentView === "calendar") releaseSuppression();
       }, { passive: true });
 
@@ -5804,6 +5848,16 @@
       scroller.addEventListener("scroll", () => {
         if (calMagnetRafId !== null) return;
         if (currentView !== "calendar" || suppressCalScrollSync || calendarStartupLocked) return;
+        const curLeft = scroller.scrollLeft || 0;
+        if (calLastTrackedLeft === null) {
+          calLastTrackedLeft = curLeft;
+        } else {
+          const stepDelta = curLeft - calLastTrackedLeft;
+          if (Math.abs(stepDelta) >= 2) {
+            calLastScrollDir = stepDelta > 0 ? 1 : -1;
+            calLastTrackedLeft = curLeft;
+          }
+        }
         scheduleCalendarEventsRefresh();
         if (!supportsScrollEnd) {
           scheduleCalendarMagnetFallback();
@@ -5828,9 +5882,7 @@
             return;
           }
           releaseSuppression();
-          syncCalendarCenterFromScroll(false);
-          flushCalendarEventsRefresh();
-          startCalendarRestMagnet();
+          settleCalendarScrollAtRest();
         }, { passive: true });
       }
 
