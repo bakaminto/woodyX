@@ -1063,7 +1063,7 @@
         the offline cache.
       ======================================================================
     */
-    const APP_VERSION = "X015";
+    const APP_VERSION = "X016";
     <!-- antigravity sync test -->
 
     const CUSTOMER_PLACEHOLDER_NAME = "<change customer name>";
@@ -5830,9 +5830,35 @@
       }
     }
 
+    const CAL_STRIP_TONE_CLASSES = {
+      grey: {
+        bg: "bg-[#eae8e8]",
+        unselectedBorder: "border-[#dad8d8] group-hover:border-[#c8c5c5]"
+      },
+      out: {
+        bg: "bg-[#fbc02d]",
+        unselectedBorder: "border-[#e0a800] group-hover:border-[#ca9600]"
+      },
+      light: {
+        bg: "bg-[#fbe2a7]",
+        unselectedBorder: "border-[#ecd18d] group-hover:border-[#dfc074]"
+      }
+    };
+
+    /** Map event date span and assigned device count to Calendar strip fill tone. */
+    function getCalendarStripTone(ev, deviceCount, todayKey) {
+      if (!deviceCount || deviceCount <= 0) return "grey";
+      if (ev && ev.out_date && ev.due_date && ev.out_date <= todayKey && todayKey <= ev.due_date) {
+        return "out";
+      }
+      return "light";
+    }
+
     function applyCalendarStripVisual(strip, isSelected) {
       if (!strip) return;
       strip.dataset.calSelected = isSelected ? "1" : "0";
+      const toneKey = (strip.dataset.calTone && CAL_STRIP_TONE_CLASSES[strip.dataset.calTone]) ? strip.dataset.calTone : "grey";
+      const tone = CAL_STRIP_TONE_CLASSES[toneKey];
       strip.className = "cal-strip-pill group flex flex-col items-stretch text-left cursor-pointer select-none transition-transform active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b80000] rounded-2xl";
 
       const headWrap = strip.querySelector("[data-strip-head-wrap]");
@@ -5857,8 +5883,8 @@
       const bodyEl = strip.querySelector("[data-strip-body]");
       if (bodyEl) {
         bodyEl.className = isSelected
-          ? "w-full h-full rounded-xl bg-[#eae8e8] border border-transparent shadow-sm pt-[2px] pb-[2px] pl-[2px] pr-[12px] flex items-center gap-1 transition-colors box-border"
-          : "w-full h-full rounded-xl bg-[#eae8e8] border border-[#dad8d8] group-hover:border-[#c8c5c5] shadow-xs pt-[2px] pb-[2px] pl-[2px] pr-[12px] flex items-center gap-1 transition-colors box-border";
+          ? `w-full h-full rounded-xl ${tone.bg} border border-transparent shadow-sm pt-[2px] pb-[2px] pl-[2px] pr-[12px] flex items-center gap-1 transition-colors box-border`
+          : `w-full h-full rounded-xl ${tone.bg} border ${tone.unselectedBorder} shadow-xs pt-[2px] pb-[2px] pl-[2px] pr-[12px] flex items-center gap-1 transition-colors box-border`;
       }
     }
 
@@ -5967,6 +5993,7 @@
           strip.tabIndex = 0;
           strip.id = `cal_strip_${ev.id}`;
           strip.dataset.eventId = ev.id;
+          strip.dataset.calTone = getCalendarStripTone(ev, deviceCount, todayKey);
           strip.title = `${titleLabel} (${actualLabel}/${plannedLabel})`;
           strip.setAttribute("aria-label", `${titleLabel}, ${actualLabel} of ${plannedLabel} devices, ${ev.out_date} to ${ev.due_date}`);
           strip.onclick = () => handleCalendarEventChipClick(ev.id);
